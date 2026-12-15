@@ -152,6 +152,7 @@ const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
   notes: "",
 };
 
+// ظفر ٹیلر پرچی کے مطابق ترتیب وار فیلڈز
 const FORM_FIELDS: Array<{
   key: keyof Omit<TailorRecord, "id" | "updatedAt">;
   label: string;
@@ -159,9 +160,9 @@ const FORM_FIELDS: Array<{
 }> = [
   { key: "bookingNo", label: "بکنگ نمبر", hint: "مثلاً 14056" },
   { key: "date", label: "تاریخ", hint: "مثلاً 15-12-2026" },
-  { key: "customerReceiveDate", label: "کسٹمر ریسیو ڈیٹ", hint: "مثلاً 22-12-2026" },
   { key: "name", label: "نام", hint: "کسٹمر کا نام" },
   { key: "phone", label: "موبائل نمبر", hint: "0300..." },
+  { key: "customerReceiveDate", label: "کسٹمر ریسیو ڈیٹ", hint: "مثلاً 22-12-2026" },
   { key: "gaj", label: "گز / کپڑا", hint: "مثلاً 4 گز" },
   { key: "qameezLength", label: "لمبائی قمیض", hint: "انچ" },
   { key: "sleeve", label: "بازو", hint: "انچ" },
@@ -169,17 +170,41 @@ const FORM_FIELDS: Array<{
   { key: "collarOrNeck", label: "گلا", hint: "بین یا کالر" },
   { key: "chest", label: "چھاتی", hint: "انچ" },
   { key: "waist", label: "کمر", hint: "انچ" },
-  { key: "kandha", label: "کندھا", hint: "انچ" },
   { key: "damans", label: "گھیرا", hint: "انچ" },
+  { key: "kandha", label: "کندھا", hint: "انچ" },
   { key: "shalwarLength", label: "شلوار لمبائی", hint: "انچ" },
-  { key: "shalwarDamans", label: "شلوار گھیرا", hint: "انچ" },
   { key: "pancha", label: "پائنچہ", hint: "انچ" },
+  { key: "shalwarPocket", label: "شلوار پاکٹ", hint: "تعداد یا تفصیل" },
+  { key: "shalwarDamans", label: "شلوار گھیرا", hint: "انچ" },
   { key: "cuffWidth", label: "کف چوڑائی", hint: "انچ" },
   { key: "pattiWidth", label: "پٹی چوڑائی", hint: "انچ" },
   { key: "frontPocket", label: "سامنے پاکٹ", hint: "تعداد یا تفصیل" },
   { key: "sidePocket", label: "سائیڈ پاکٹ", hint: "تعداد یا تفصیل" },
-  { key: "shalwarPocket", label: "شلوار پاکٹ", hint: "تعداد یا تفصیل" },
   { key: "notes", label: "اضافی نوٹ", hint: "ڈیزائن یا خاص ہدایت" },
+];
+
+// کارڈ میں نیچے سٹیپ بائی سٹیپ (1, 2, 3, 4...) دکھانے کے لیے ناپ کی فہرست
+const MEASUREMENT_STEPS: Array<{
+  key: keyof Omit<TailorRecord, "id" | "updatedAt">;
+  label: string;
+}> = [
+  { key: "qameezLength", label: "لمبائی قمیض" },
+  { key: "sleeve", label: "بازو" },
+  { key: "shoulder", label: "تیرہ" },
+  { key: "collarOrNeck", label: "گلا" },
+  { key: "chest", label: "چھاتی" },
+  { key: "waist", label: "کمر" },
+  { key: "damans", label: "گھیرا" },
+  { key: "kandha", label: "کندھا" },
+  { key: "shalwarLength", label: "شلوار لمبائی" },
+  { key: "pancha", label: "پائنچہ" },
+  { key: "shalwarPocket", label: "شلوار پاکٹ" },
+  { key: "shalwarDamans", label: "شلوار گھیرا" },
+  { key: "cuffWidth", label: "کف چوڑائی" },
+  { key: "pattiWidth", label: "پٹی چوڑائی" },
+  { key: "frontPocket", label: "سامنے پاکٹ" },
+  { key: "sidePocket", label: "سائیڈ پاکٹ" },
+  { key: "notes", label: "نوٹ" },
 ];
 
 const MIGRATED_KEY = "zafar_tailor_records_migrated_v1";
@@ -247,7 +272,6 @@ export default function TailorAppPage() {
     try {
       let list = await apiLoadRecords();
       if (list === null) {
-        // سرور کا سیشن ختم ہو گیا، دوبارہ لاگ ان درکار ہے
         setIsUnlocked(false);
         try {
           window.localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -256,7 +280,6 @@ export default function TailorAppPage() {
         }
         return;
       }
-      // اس براؤزر میں پرانے محفوظ ریکارڈ ایک بار سرور پر منتقل کریں
       if (list.length === 0 && window.localStorage.getItem(MIGRATED_KEY) !== "1") {
         const legacy = readPersistedRecords();
         if (legacy && legacy.length > 0) {
@@ -443,12 +466,9 @@ export default function TailorAppPage() {
       rec.customerReceiveDate ? `کسٹمر ریسیو ڈیٹ: ${rec.customerReceiveDate}` : "",
       `نام: ${rec.name || "-"} | موبائل: ${rec.phone || "-"}`,
       `گز: ${rec.gaj || "-"}`,
-      `لمبائی قمیض: ${rec.qameezLength || "-"} | بازو: ${rec.sleeve || "-"} | تیرہ: ${rec.shoulder || "-"} | گلا: ${rec.collarOrNeck || "-"}`,
-      `چھاتی: ${rec.chest || "-"} | کمر: ${rec.waist || "-"} | کندھا: ${rec.kandha || "-"} | گھیرا: ${rec.damans || "-"}`,
-      `شلوار لمبائی: ${rec.shalwarLength || "-"} | شلوار گھیرا: ${rec.shalwarDamans || "-"} | پائنچہ: ${rec.pancha || "-"}`,
-      `کف چوڑائی: ${rec.cuffWidth || "-"} | پٹی چوڑائی: ${rec.pattiWidth || "-"}`,
-      `سامنے پاکٹ: ${rec.frontPocket || "-"} | سائیڈ پاکٹ: ${rec.sidePocket || "-"} | شلوار پاکٹ: ${rec.shalwarPocket || "-"}`,
-      rec.notes ? `نوٹ: ${rec.notes}` : "",
+      ...MEASUREMENT_STEPS.map(
+        (step, idx) => `${idx + 1}. ${step.label}: ${rec[step.key] || "-"}`
+      ),
     ]
       .filter(Boolean)
       .join("\n");
@@ -716,6 +736,7 @@ export default function TailorAppPage() {
             />
           </div>
 
+          {/* سیو کرنے سے پہلے: نیچے کی طرف سٹیپ بائی سٹیپ (1, 2, 3, 4...) فارم */}
           <form
             onSubmit={handleSaveRecord}
             style={{
@@ -731,12 +752,12 @@ export default function TailorAppPage() {
 
             <div
               style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                gap: "12px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
               }}
             >
-              {FORM_FIELDS.map((field) => (
+              {FORM_FIELDS.map((field, idx) => (
                 <div
                   key={field.key}
                   style={{
@@ -750,12 +771,12 @@ export default function TailorAppPage() {
                   <label
                     htmlFor={`field-${field.key}`}
                     style={{
-                      fontSize: "13px",
+                      fontSize: "15px",
                       fontWeight: "bold",
                       color: "#0f172a",
                     }}
                   >
-                    {field.label}
+                    {idx + 1}. {field.label}
                   </label>
                   <input
                     id={`field-${field.key}`}
@@ -808,6 +829,7 @@ export default function TailorAppPage() {
             </div>
           </form>
 
+          {/* سیو ہونے کے بعد: نیچے کی طرف سٹیپ بائی سٹیپ (1, 2, 3, 4...) کارڈ */}
           <div style={{ display: "grid", gap: "12px" }}>
             {filteredRecords.map((rec) => (
               <div
@@ -885,22 +907,26 @@ export default function TailorAppPage() {
 
                 <div
                   style={{
-                    marginTop: "10px",
-                    fontSize: "13px",
-                    color: "#1e293b",
-                    lineHeight: 1.75,
+                    marginTop: "12px",
+                    fontSize: "15px",
+                    color: "#0f172a",
+                    lineHeight: 1.8,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "4px",
                   }}
                 >
-                  لمبائی قمیض: <b>{rec.qameezLength || "-"}</b> | بازو: <b>{rec.sleeve || "-"}</b> |
-                  تیرہ: <b>{rec.shoulder || "-"}</b> | گلا: <b>{rec.collarOrNeck || "-"}</b> |
-                  چھاتی: <b>{rec.chest || "-"}</b> | کمر: <b>{rec.waist || "-"}</b> | کندھا:{" "}
-                  <b>{rec.kandha || "-"}</b> | گھیرا: <b>{rec.damans || "-"}</b> | شلوار لمبائی:{" "}
-                  <b>{rec.shalwarLength || "-"}</b> | شلوار گھیرا: <b>{rec.shalwarDamans || "-"}</b> |
-                  پائنچہ: <b>{rec.pancha || "-"}</b> | کف چوڑائی: <b>{rec.cuffWidth || "-"}</b> |
-                  پٹی چوڑائی: <b>{rec.pattiWidth || "-"}</b> | سامنے پاکٹ:{" "}
-                  <b>{rec.frontPocket || "-"}</b> | سائیڈ پاکٹ: <b>{rec.sidePocket || "-"}</b> |
-                  شلوار پاکٹ: <b>{rec.shalwarPocket || "-"}</b>
-                  {rec.notes ? ` | نوٹ: ${rec.notes}` : ""}
+                  {MEASUREMENT_STEPS.map((step, idx) => (
+                    <div
+                      key={step.key}
+                      style={{
+                        padding: "4px 8px",
+                        borderBottom: "1px dashed #e2e8f0",
+                      }}
+                    >
+                      <b>{idx + 1}. {step.label}:</b> <span>{rec[step.key] || "-"}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
@@ -915,7 +941,7 @@ const inputStyle: React.CSSProperties = {
   padding: "8px 10px",
   borderRadius: "8px",
   border: "1px solid #cbd5e1",
-  fontSize: "14px",
+  fontSize: "15px",
   width: "100%",
   boxSizing: "border-box",
 };
