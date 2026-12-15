@@ -223,6 +223,14 @@ function readPersistedRecords(): TailorRecord[] | null {
   return null;
 }
 
+function formatPkWhatsAppPhone(rawPhone: string): string {
+  const clean = rawPhone.replace(/\D/g, "");
+  if (!clean) return "";
+  if (clean.startsWith("0")) return `92${clean.slice(1)}`;
+  if (!clean.startsWith("92") && clean.length === 10) return `92${clean}`;
+  return clean;
+}
+
 export default function TailorAppPage() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [passcodeInput, setPasscodeInput] = useState("");
@@ -234,6 +242,7 @@ export default function TailorAppPage() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
+  const [customTargetPhones, setCustomTargetPhones] = useState<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement | null>(null);
 
   const loadFromServer = async () => {
@@ -418,21 +427,37 @@ export default function TailorAppPage() {
     setStatusMessage(`"${title}" کا ریکارڈ ڈیلیٹ کر دیا گیا ہے۔`);
   };
 
-  const shareOnWhatsApp = (rec: TailorRecord) => {
-    const cleanPhone = rec.phone.replace(/\D/g, "");
-    const formattedPhone = cleanPhone.startsWith("0")
-      ? `92${cleanPhone.slice(1)}`
-      : cleanPhone;
+  // 1) کسٹمر کو صرف بکنگ اور ریسیو ڈیٹ کی رسید (ناپ کے بغیر)
+  const buildCustomerBookingReceipt = (rec: TailorRecord) => {
+    return [
+      "*ظفر ٹیلر — سوٹ بکنگ رسید*",
+      `*${selectedTheme.shopName}*`,
+      `${selectedTheme.subtitle}`,
+      `${selectedTheme.address}`,
+      `کسٹمر: ${rec.name || "-"}`,
+      rec.bookingNo ? `بکنگ / سوٹ نمبر: ${rec.bookingNo}` : "",
+      rec.date ? `بکنگ کی تاریخ: ${rec.date}` : "",
+      rec.customerReceiveDate
+        ? `سوٹ ریسیو کرنے کی تاریخ: ${rec.customerReceiveDate}`
+        : "",
+      rec.gaj ? `کپڑا / گز: ${rec.gaj}` : "",
+      "آپ کا سوٹ بک ہو گیا ہے۔ براہِ کرم مقررہ تاریخ پر ریسیو کر لیں۔ شکریہ!",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  };
 
-    const text = [
+  // 2) کسی مخصوص نمبر (کاریگر یا اضافی نمبر) کے لیے مکمل ناپ اور پرچی کا میسج
+  const buildFullMeasurementMessage = (rec: TailorRecord) => {
+    return [
+      "*ظفر ٹیلر — ناپ و آرڈر تفصیل*",
       `*${selectedTheme.shopName}*`,
       `${selectedTheme.subtitle}`,
       `${selectedTheme.address}`,
       rec.bookingNo ? `بکنگ نمبر ──── ${rec.bookingNo}` : "",
-      rec.date ? `تاریخ ──── ${rec.date}` : "",
-      rec.customerReceiveDate ? `کسٹمر ریسیو ڈیٹ ──── ${rec.customerReceiveDate}` : "",
-      `نام ──── ${rec.name || "-"}`,
-      `موبائل نمبر ──── ${rec.phone || "-"}`,
+      rec.date ? `بکنگ تاریخ ──── ${rec.date}` : "",
+      rec.customerReceiveDate ? `ریسیو ڈیٹ ──── ${rec.customerReceiveDate}` : "",
+      `کسٹمر ──── ${rec.name || "-"} | موبائل ──── ${rec.phone || "-"}`,
       `گز / کپڑا ──── ${rec.gaj || "-"}`,
       ...MEASUREMENT_STEPS.map(
         (step, idx) => `${idx + 1}. ${step.label} ──── ${rec[step.key] || "-"}`
@@ -440,12 +465,135 @@ export default function TailorAppPage() {
     ]
       .filter(Boolean)
       .join("\n");
+  };
 
+  const openWhatsApp = (phoneRaw: string, message: string) => {
+    const formattedPhone = formatPkWhatsAppPhone(phoneRaw);
     const waUrl = formattedPhone
-      ? `https://wa.me/${formattedPhone}?text=${encodeURIComponent(text)}`
-      : `https://wa.me/?text=${encodeURIComponent(text)}`;
-
+      ? `https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
+  };
+
+  // ظفر ٹیلر کی پرچی کے مطابق پرنٹ رسید
+  const printReceipt = (rec: TailorRecord) => {
+    const receiptHtml = `
+      <!DOCTYPE html>
+      <html lang="ur" dir="rtl">
+      <head>
+        <meta charset="UTF-8" />
+        <title>Receipt - ${rec.bookingNo || rec.name || "Zafar Tailor"}</title>
+        <style>
+          @page { size: auto; margin: 10mm; }
+          body {
+            font-family: 'Noto Nastaliq Urdu', Tahoma, Arial, sans-serif;
+            margin: 0;
+            padding: 12px;
+            color: #000;
+            background: #fff;
+          }
+          .slip {
+            max-width: 520px;
+            margin: 0 auto;
+            border: 2px solid #000;
+            border-radius: 14px;
+            padding: 14px;
+          }
+          .top-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+          }
+          .field-line {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            margin-bottom: 7px;
+            font-size: 14px;
+          }
+          .label {
+            font-weight: bold;
+            white-space: nowrap;
+          }
+          .line-val {
+            flex: 1;
+            border-bottom: 1.5px solid #000;
+            padding: 0 6px 2px;
+            min-height: 20px;
+            font-weight: bold;
+          }
+          .body-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+          }
+          .brand-box {
+            border: 2px solid #000;
+            background: #000;
+            color: #fff;
+            text-align: center;
+            padding: 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 10px;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="slip">
+          <div class="top-grid">
+            <div class="field-line"><span class="label">بکنگ نمبر</span><span class="line-val">${rec.bookingNo || ""}</span></div>
+            <div class="field-line"><span class="label">تاریخ</span><span class="line-val">${rec.date || ""}</span></div>
+            <div class="field-line"><span class="label">نام</span><span class="line-val">${rec.name || ""}</span></div>
+            <div class="field-line"><span class="label">موبائل نمبر</span><span class="line-val">${rec.phone || ""}</span></div>
+          </div>
+
+          <div class="body-grid">
+            <div>
+              <div class="brand-box">ظفر ٹیلر</div>
+              <div class="field-line"><span class="label">کندھا</span><span class="line-val">${rec.kandha || ""}</span></div>
+              <div class="field-line"><span class="label">شلوار گھیرا</span><span class="line-val">${rec.shalwarDamans || ""}</span></div>
+              <div class="field-line"><span class="label">کف چوڑائی</span><span class="line-val">${rec.cuffWidth || ""}</span></div>
+              <div class="field-line"><span class="label">پٹی چوڑائی</span><span class="line-val">${rec.pattiWidth || ""}</span></div>
+              <div class="field-line"><span class="label">سامنے پاکٹ</span><span class="line-val">${rec.frontPocket || ""}</span></div>
+              <div class="field-line"><span class="label">سائیڈ پاکٹ</span><span class="line-val">${rec.sidePocket || ""}</span></div>
+            </div>
+
+            <div>
+              <div class="field-line"><span class="label">لمبائی قمیض</span><span class="line-val">${rec.qameezLength || ""}</span></div>
+              <div class="field-line"><span class="label">بازو</span><span class="line-val">${rec.sleeve || ""}</span></div>
+              <div class="field-line"><span class="label">تیرہ</span><span class="line-val">${rec.shoulder || ""}</span></div>
+              <div class="field-line"><span class="label">گلا</span><span class="line-val">${rec.collarOrNeck || ""}</span></div>
+              <div class="field-line"><span class="label">چھاتی</span><span class="line-val">${rec.chest || ""}</span></div>
+              <div class="field-line"><span class="label">کمر</span><span class="line-val">${rec.waist || ""}</span></div>
+              <div class="field-line"><span class="label">گھیرا</span><span class="line-val">${rec.damans || ""}</span></div>
+              <div class="field-line"><span class="label">شلوار لمبائی</span><span class="line-val">${rec.shalwarLength || ""}</span></div>
+              <div class="field-line"><span class="label">پائنچہ</span><span class="line-val">${rec.pancha || ""}</span></div>
+              <div class="field-line"><span class="label">شلوار پاکٹ</span><span class="line-val">${rec.shalwarPocket || ""}</span></div>
+            </div>
+          </div>
+
+          ${rec.notes ? `<div class="field-line" style="margin-top:8px;"><span class="label">نوٹ</span><span class="line-val">${rec.notes}</span></div>` : ""}
+        </div>
+        <script>
+          window.onload = function() {
+            window.print();
+          };
+        </script>
+      </body>
+      </html>
+    `;
+
+    const win = window.open("", "_blank", "width=650,height=800");
+    if (win) {
+      win.document.open();
+      win.document.write(receiptHtml);
+      win.document.close();
+    }
   };
 
   if (!isUnlocked) {
@@ -841,7 +989,7 @@ export default function TailorAppPage() {
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
                     <button
                       type="button"
                       onClick={() => handleEditRecord(rec)}
@@ -855,9 +1003,29 @@ export default function TailorAppPage() {
                     >
                       ایڈٹ
                     </button>
+
                     <button
                       type="button"
-                      onClick={() => shareOnWhatsApp(rec)}
+                      onClick={() => printReceipt(rec)}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: "8px",
+                        border: "1px solid #0f172a",
+                        backgroundColor: "#ffffff",
+                        color: "#0f172a",
+                        cursor: "pointer",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      پرنٹ رسید
+                    </button>
+
+                    {/* کسٹمر کو صرف بکنگ اور ریسیو ڈیٹ کی رسید (ناپ کے بغیر) */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openWhatsApp(rec.phone, buildCustomerBookingReceipt(rec))
+                      }
                       style={{
                         padding: "6px 12px",
                         borderRadius: "8px",
@@ -868,8 +1036,53 @@ export default function TailorAppPage() {
                         fontWeight: "bold",
                       }}
                     >
-                      واٹس ایپ
+                      کسٹمر رسید واٹس ایپ
                     </button>
+
+                    {/* کسی بھی ایڈ کیے گئے نمبر پر مکمل ناپ کے ساتھ ڈائریکٹ واٹس ایپ */}
+                    <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
+                      <input
+                        type="tel"
+                        value={customTargetPhones[rec.id] || ""}
+                        onChange={(e) =>
+                          setCustomTargetPhones((prev) => ({
+                            ...prev,
+                            [rec.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="نمبر لکھیں (0300...)"
+                        style={{
+                          padding: "6px 10px",
+                          borderRadius: "8px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "13px",
+                          width: "165px",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetPhone = (customTargetPhones[rec.id] || "").trim();
+                          if (!targetPhone) {
+                            setStatusMessage("براہِ کرم پہلے وہ نمبر لکھیں جس پر واٹس ایپ بھیجنا ہے۔");
+                            return;
+                          }
+                          openWhatsApp(targetPhone, buildFullMeasurementMessage(rec));
+                        }}
+                        style={{
+                          padding: "6px 12px",
+                          borderRadius: "8px",
+                          border: "none",
+                          backgroundColor: "#1d4ed8",
+                          color: "#ffffff",
+                          cursor: "pointer",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        اس نمبر پر واٹس ایپ
+                      </button>
+                    </div>
+
                     <button
                       type="button"
                       onClick={() => handleDeleteRecord(rec)}
