@@ -152,6 +152,35 @@ const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
   notes: "",
 };
 
+const FORM_FIELDS: Array<{
+  key: keyof Omit<TailorRecord, "id" | "updatedAt">;
+  label: string;
+  hint: string;
+}> = [
+  { key: "bookingNo", label: "بکنگ نمبر", hint: "14056" },
+  { key: "date", label: "تاریخ", hint: "2026-12-15" },
+  { key: "name", label: "نام", hint: "کسٹمر کا نام" },
+  { key: "phone", label: "موبائل نمبر", hint: "0300..." },
+  { key: "gaj", label: "گز / کپڑا", hint: "4 گز" },
+  { key: "qameezLength", label: "لمبائی قمیض", hint: "انچ" },
+  { key: "sleeve", label: "بازو", hint: "انچ" },
+  { key: "shoulder", label: "تیرہ", hint: "انچ" },
+  { key: "collarOrNeck", label: "گلا", hint: "بین / کالر" },
+  { key: "chest", label: "چھاتی", hint: "انچ" },
+  { key: "waist", label: "کمر", hint: "انچ" },
+  { key: "kandha", label: "کندھا", hint: "انچ" },
+  { key: "damans", label: "گھیرا", hint: "انچ" },
+  { key: "shalwarLength", label: "شلوار لمبائی", hint: "انچ" },
+  { key: "shalwarDamans", label: "شلوار گھیرا", hint: "انچ" },
+  { key: "pancha", label: "پائنچہ", hint: "انچ" },
+  { key: "cuffWidth", label: "کف چوڑائی", hint: "انچ" },
+  { key: "pattiWidth", label: "پٹی چوڑائی", hint: "انچ" },
+  { key: "frontPocket", label: "سامنے پاکٹ", hint: "تعداد / تفصیل" },
+  { key: "sidePocket", label: "سائیڈ پاکٹ", hint: "تعداد / تفصیل" },
+  { key: "shalwarPocket", label: "شلوار پاکٹ", hint: "تعداد / تفصیل" },
+  { key: "notes", label: "اضافی نوٹ", hint: "ڈیزائن یا خاص ہدایت" },
+];
+
 export default function TailorAppPage() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [passcodeInput, setPasscodeInput] = useState("");
@@ -230,7 +259,7 @@ export default function TailorAppPage() {
       `تصویر فائل: ${file.name} — تصویر دیکھ کر بکنگ نمبر، نام، فون نمبر، گز اور ناپ کے خانے درست کریں اور سیو کریں۔`
     );
     setStatusMessage(
-      "پرچی/رجسٹر کی تصویر لوڈ ہو گئی ہے۔ نیچے فارم میں تفصیل چیک یا ایڈٹ کر کے محفوظ کریں۔"
+      "پرچی/رجسٹر کی تصویر لوڈ ہو گئی ہے۔ نیچے ہر لیبل کے ساتھ والے خانے میں تفصیل چیک یا ایڈٹ کر کے محفوظ کریں۔"
     );
   };
 
@@ -358,7 +387,15 @@ export default function TailorAppPage() {
             ریکارڈ کھولنے کے لیے پاسورڈ / پن درج کریں
           </p>
 
+          <label
+            htmlFor="app-passcode"
+            style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px" }}
+          >
+            پاسورڈ
+          </label>
           <input
+            id="app-passcode"
+            name="appPasscode"
             type="password"
             value={passcodeInput}
             onChange={(e) => setPasscodeInput(e.target.value)}
@@ -517,10 +554,15 @@ export default function TailorAppPage() {
             marginBottom: "16px",
           }}
         >
-          <label style={{ display: "block", fontWeight: "bold", marginBottom: "6px" }}>
+          <label
+            htmlFor="record-search"
+            style={{ display: "block", fontWeight: "bold", marginBottom: "6px" }}
+          >
             نام، موبائل نمبر یا بکنگ نمبر سے تلاش کریں
           </label>
           <input
+            id="record-search"
+            name="recordSearch"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -548,6 +590,8 @@ export default function TailorAppPage() {
             پرانے بل / رجسٹر کی تصویر سے ریکارڈ (چیک / ایڈٹ کر کے سیو کریں)
           </h2>
           <input
+            id="bill-image-upload"
+            name="billImageUpload"
             type="file"
             accept="image/*"
             capture="environment"
@@ -580,7 +624,7 @@ export default function TailorAppPage() {
                   {rawExtractedText}
                 </p>
                 <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
-                  تصویر سامنے رکھ کر نیچے دیے گئے خانوں میں تفصیل درست کریں اور محفوظ کر لیں۔
+                  تصویر سامنے رکھ کر نیچے ہر نام/لیبل کے ساتھ والے خانے میں تفصیل درست کریں اور محفوظ کر لیں۔
                 </p>
               </div>
             </div>
@@ -596,152 +640,52 @@ export default function TailorAppPage() {
             marginBottom: "18px",
           }}
         >
-          <h2 style={{ marginTop: 0, fontSize: "17px" }}>
+          <h2 style={{ marginTop: 0, fontSize: "17px", marginBottom: "12px" }}>
             {editingId ? "کسٹمر ریکارڈ ایڈٹ کریں" : "نیا کسٹمر اور ناپ محفوظ کریں"}
           </h2>
 
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
-              gap: "10px",
+              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+              gap: "12px",
             }}
           >
-            <input
-              placeholder="بکنگ نمبر (مثلاً 14056)"
-              value={form.bookingNo}
-              onChange={(e) => handleFieldChange("bookingNo", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="تاریخ"
-              value={form.date}
-              onChange={(e) => handleFieldChange("date", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="نام"
-              value={form.name}
-              onChange={(e) => handleFieldChange("name", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="موبائل نمبر"
-              value={form.phone}
-              onChange={(e) => handleFieldChange("phone", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="گز / کپڑا (مثلاً 4 گز)"
-              value={form.gaj}
-              onChange={(e) => handleFieldChange("gaj", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="لمبائی قمیض"
-              value={form.qameezLength}
-              onChange={(e) => handleFieldChange("qameezLength", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="بازو"
-              value={form.sleeve}
-              onChange={(e) => handleFieldChange("sleeve", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="تیرہ"
-              value={form.shoulder}
-              onChange={(e) => handleFieldChange("shoulder", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="گلا"
-              value={form.collarOrNeck}
-              onChange={(e) => handleFieldChange("collarOrNeck", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="چھاتی"
-              value={form.chest}
-              onChange={(e) => handleFieldChange("chest", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="کمر"
-              value={form.waist}
-              onChange={(e) => handleFieldChange("waist", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="کندھا"
-              value={form.kandha}
-              onChange={(e) => handleFieldChange("kandha", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="گھیرا"
-              value={form.damans}
-              onChange={(e) => handleFieldChange("damans", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="شلوار لمبائی"
-              value={form.shalwarLength}
-              onChange={(e) => handleFieldChange("shalwarLength", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="شلوار گھیرا"
-              value={form.shalwarDamans}
-              onChange={(e) => handleFieldChange("shalwarDamans", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="پائنچہ"
-              value={form.pancha}
-              onChange={(e) => handleFieldChange("pancha", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="کف چوڑائی"
-              value={form.cuffWidth}
-              onChange={(e) => handleFieldChange("cuffWidth", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="پٹی چوڑائی"
-              value={form.pattiWidth}
-              onChange={(e) => handleFieldChange("pattiWidth", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="سامنے پاکٹ"
-              value={form.frontPocket}
-              onChange={(e) => handleFieldChange("frontPocket", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="سائیڈ پاکٹ"
-              value={form.sidePocket}
-              onChange={(e) => handleFieldChange("sidePocket", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="شلوار پاکٹ"
-              value={form.shalwarPocket}
-              onChange={(e) => handleFieldChange("shalwarPocket", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="اضافی نوٹ"
-              value={form.notes}
-              onChange={(e) => handleFieldChange("notes", e.target.value)}
-              style={inputStyle}
-            />
+            {FORM_FIELDS.map((field) => (
+              <div
+                key={field.key}
+                style={{
+                  borderBottom: `2px solid ${selectedTheme.primaryColor}`,
+                  paddingBottom: "8px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "5px",
+                }}
+              >
+                <label
+                  htmlFor={`field-${field.key}`}
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: "bold",
+                    color: "#0f172a",
+                  }}
+                >
+                  {field.label}
+                </label>
+                <input
+                  id={`field-${field.key}`}
+                  name={field.key}
+                  type="text"
+                  value={form[field.key]}
+                  onChange={(e) => handleFieldChange(field.key, e.target.value)}
+                  placeholder={field.hint}
+                  style={inputStyle}
+                />
+              </div>
+            ))}
           </div>
 
-          <div style={{ display: "flex", gap: "10px", marginTop: "14px", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "10px", marginTop: "16px", flexWrap: "wrap" }}>
             <button
               type="submit"
               style={{
@@ -867,7 +811,7 @@ export default function TailorAppPage() {
 }
 
 const inputStyle: React.CSSProperties = {
-  padding: "9px 11px",
+  padding: "8px 10px",
   borderRadius: "8px",
   border: "1px solid #cbd5e1",
   fontSize: "14px",
