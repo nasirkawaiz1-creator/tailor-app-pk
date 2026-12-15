@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 
-const APP_PASSCODE = "1234"; // یہاں اپنا مطلوبہ پاسورڈ لکھیں
 const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_v1";
 const RECORDS_STORAGE_KEY = "zafar_tailor_records_v1";
 const WINDOW_BACKUP_PREFIX = "ZAFAR_TAILOR_RECORDS_BACKUP:";
@@ -183,18 +182,28 @@ const FORM_FIELDS: Array<{
   { key: "notes", label: "اضافی نوٹ", hint: "ڈیزائن یا خاص ہدایت" },
 ];
 
-function persistRecordsEverywhere(list: TailorRecord[]) {
-  const serialized = JSON.stringify(list);
-  try {
-    window.localStorage.setItem(RECORDS_STORAGE_KEY, serialized);
-  } catch {
-    // نظر انداز کریں
-  }
-  try {
-    window.name = `${WINDOW_BACKUP_PREFIX}${serialized}`;
-  } catch {
-    // نظر انداز کریں
-  }
+const MIGRATED_KEY = "zafar_tailor_records_migrated_v1";
+
+async function apiLoadRecords(): Promise<TailorRecord[] | null> {
+  const res = await fetch("/api/records", { cache: "no-store" });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error("load failed");
+  const data = await res.json();
+  return Array.isArray(data.records) ? data.records : [];
+}
+
+async function apiSaveRecord(rec: TailorRecord) {
+  const res = await fetch(`/api/records/${encodeURIComponent(rec.id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ record: rec }),
+  });
+  if (!res.ok) throw new Error("save failed");
+}
+
+async function apiDeleteRecord(id: string) {
+  const res = await fetch(`/api/records/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("delete failed");
 }
 
 function readPersistedRecords(): TailorRecord[] | null {
@@ -227,39 +236,77 @@ export default function TailorAppPage() {
   const [passcodeError, setPasscodeError] = useState("");
 
   const [selectedTheme, setSelectedTheme] = useState<ShopTheme>(SHOP_THEMES[0]);
-  const [records, setRecords] = useState<TailorRecord[]>(INITIAL_RECORDS);
+  const [records, setRecords] = useState<TailorRecord[]>([]);
   const [recordsLoaded, setRecordsLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
 
+  const loadFromServer = async () => {
+    try {
+      let list = await apiLoadRecords();
+      if (list === null) {
+        // سرور کا سیشن ختم ہو گیا، دوبارہ لاگ ان درکار ہے
+        setIsUnlocked(false);
+        try {
+          window.localStorage.removeItem(AUTH_STORAGE_KEY);
+        } catch {
+          // نظر انداز کریں
+        }
+        return;
+      }
+      // اس براؤزر میں پرانے محفوظ ریکارڈ ایک بار سرور پر منتقل کریں
+      if (list.length === 0 && window.localStorage.getItem(MIGRATED_KEY) !== "1") {
+        const legacy = readPersistedRecords();
+        if (legacy && legacy.length > 0) {
+          await fetch("/api/records", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ records: legacy }),
+          });
+          list = (await apiLoadRecords()) ?? [];
+        }
+      }
+      try {
+        window.localStorage.setItem(MIGRATED_KEY, "1");
+      } catch {
+        // نظر انداز کریں
+      }
+      setRecords(list);
+      setRecordsLoaded(true);
+    } catch {
+      setStatusMessage("سرور سے ریکارڈ لوڈ نہیں ہو سکے۔ انٹرنیٹ چیک کر کے صفحہ ریفریش کریں۔");
+    }
+  };
+
   useEffect(() => {
     try {
       if (window.localStorage.getItem(AUTH_STORAGE_KEY) === "1") {
         setIsUnlocked(true);
+        loadFromServer();
       }
     } catch {
       // نظر انداز کریں
     }
-
-    const loaded = readPersistedRecords();
-    if (loaded && loaded.length > 0) {
-      setRecords(loaded);
-    } else {
-      persistRecordsEverywhere(INITIAL_RECORDS);
-    }
-    setRecordsLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!recordsLoaded) return;
-    persistRecordsEverywhere(records);
-  }, [records, recordsLoaded]);
-
-  const handleUnlock = (e: React.FormEvent) => {
+  const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passcodeInput.trim() === APP_PASSCODE) {
+    let ok = false;
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode: passcodeInput.trim() }),
+      });
+      ok = res.ok;
+    } catch {
+      setPasscodeError("سرور سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کریں۔");
+      return;
+    }
+    if (ok) {
       setIsUnlocked(true);
       setPasscodeError("");
       setPasscodeInput("");
@@ -268,12 +315,16 @@ export default function TailorAppPage() {
       } catch {
         // نظر انداز کریں
       }
+      loadFromServer();
     } else {
       setPasscodeError("غلط پاسورڈ۔ براہِ کرم درست پاسورڈ لکھیں۔");
     }
   };
 
   const handleLock = () => {
+    fetch("/api/login", { method: "DELETE" }).catch(() => {});
+    setRecords([]);
+    setRecordsLoaded(false);
     setIsUnlocked(false);
     setPasscodeInput("");
     setPasscodeError("");
@@ -307,27 +358,27 @@ export default function TailorAppPage() {
     }
 
     let nextList: TailorRecord[];
+    let saved: TailorRecord;
     if (editingId) {
-      nextList = records.map((item) =>
-        item.id === editingId
-          ? { ...form, id: editingId, updatedAt: "ابھی اپڈیٹ ہوا" }
-          : item
-      );
+      saved = { ...form, id: editingId, updatedAt: "ابھی اپڈیٹ ہوا" };
+      nextList = records.map((item) => (item.id === editingId ? saved : item));
       setEditingId(null);
       setStatusMessage("کسٹمر کا ناپ اور ریکارڈ محفوظ ہو گیا ہے۔ یہ آپ کے ڈیلیٹ کرنے تک ختم نہیں ہوگا۔");
     } else {
-      const newRecord: TailorRecord = {
+      saved = {
         ...form,
         id: String(Date.now()),
         updatedAt: "ابھی محفوظ ہوا",
       };
-      nextList = [newRecord, ...records];
+      nextList = [saved, ...records];
       setStatusMessage("نیا کسٹمر ریکارڈ محفوظ ہو گیا ہے۔ ریفریش کرنے سے یہ ختم نہیں ہوگا۔");
     }
 
     setRecords(nextList);
-    persistRecordsEverywhere(nextList);
     setForm(emptyForm);
+    apiSaveRecord(saved).catch(() => {
+      setStatusMessage("ریکارڈ سرور پر محفوظ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ محفوظ کریں۔");
+    });
   };
 
   const handleEditRecord = (rec: TailorRecord) => {
@@ -367,7 +418,9 @@ export default function TailorAppPage() {
 
     const nextList = records.filter((item) => item.id !== rec.id);
     setRecords(nextList);
-    persistRecordsEverywhere(nextList);
+    apiDeleteRecord(rec.id).catch(() => {
+      setStatusMessage("ریکارڈ سرور سے ڈیلیٹ نہیں ہو سکا۔ صفحہ ریفریش کریں اور دوبارہ کوشش کریں۔");
+    });
     if (editingId === rec.id) {
       setEditingId(null);
       setForm(emptyForm);
