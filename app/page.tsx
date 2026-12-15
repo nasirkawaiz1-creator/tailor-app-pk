@@ -12,6 +12,7 @@ type TailorRecord = {
   id: string;
   bookingNo: string;
   date: string;
+  customerReceiveDate: string; // کسٹمر ریسیو ڈیٹ
   name: string;
   phone: string;
   gaj: string;
@@ -101,6 +102,7 @@ const INITIAL_RECORDS: TailorRecord[] = [
     id: "14056",
     bookingNo: "14056",
     date: "15-12-2026",
+    customerReceiveDate: "22-12-2026",
     name: "نمونہ کسٹمر",
     phone: "0300-5324484",
     gaj: "4 گز",
@@ -128,6 +130,7 @@ const INITIAL_RECORDS: TailorRecord[] = [
 const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
   bookingNo: "",
   date: "",
+  customerReceiveDate: "",
   name: "",
   phone: "",
   gaj: "",
@@ -157,6 +160,7 @@ const FORM_FIELDS: Array<{
 }> = [
   { key: "bookingNo", label: "بکنگ نمبر", hint: "مثلاً 14056" },
   { key: "date", label: "تاریخ", hint: "مثلاً 15-12-2026" },
+  { key: "customerReceiveDate", label: "کسٹمر ریسیو ڈیٹ", hint: "مثلاً 22-12-2026" },
   { key: "name", label: "نام", hint: "کسٹمر کا نام" },
   { key: "phone", label: "موبائل نمبر", hint: "0300..." },
   { key: "gaj", label: "گز / کپڑا", hint: "مثلاً 4 گز" },
@@ -331,6 +335,7 @@ export default function TailorAppPage() {
     setForm({
       bookingNo: rec.bookingNo,
       date: rec.date,
+      customerReceiveDate: rec.customerReceiveDate,
       name: rec.name,
       phone: rec.phone,
       gaj: rec.gaj,
@@ -382,6 +387,7 @@ export default function TailorAppPage() {
       `${selectedTheme.address}`,
       rec.bookingNo ? `بکنگ نمبر: ${rec.bookingNo}` : "",
       rec.date ? `تاریخ: ${rec.date}` : "",
+      rec.customerReceiveDate ? `کسٹمر ریسیو ڈیٹ: ${rec.customerReceiveDate}` : "",
       `نام: ${rec.name || "-"} | موبائل: ${rec.phone || "-"}`,
       `گز: ${rec.gaj || "-"}`,
       `لمبائی قمیض: ${rec.qameezLength || "-"} | بازو: ${rec.sleeve || "-"} | تیرہ: ${rec.shoulder || "-"} | گلا: ${rec.collarOrNeck || "-"}`,
@@ -772,8 +778,8 @@ export default function TailorAppPage() {
                     <strong style={{ fontSize: "16px" }}>{rec.name || "بغیر نام"}</strong>{" "}
                     <span style={{ color: "#475569" }}>({rec.phone || "نمبر موجود نہیں"})</span>
                     <div style={{ fontSize: "12px", color: "#64748b" }}>
-                      بکنگ: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • گز: {rec.gaj || "-"} •{" "}
-                      {rec.updatedAt}
+                      بکنگ: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • کسٹمر ریسیو ڈیٹ:{" "}
+                      {rec.customerReceiveDate || "-"} • گز: {rec.gaj || "-"} • {rec.updatedAt}
                     </div>
                   </div>
 
