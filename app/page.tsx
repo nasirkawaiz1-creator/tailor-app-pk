@@ -2,8 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 
-const APP_PASSCODE = "1234"; // یہاں اپنا مطلوبہ پن یا پاسورڈ بدل لیں
-const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_v1";
+const APP_PASSCODE = "1234"; // یہاں اپنا مطلوبہ پاسورڈ لکھیں
+const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_ur_v1";
+const RECORDS_STORAGE_KEY = "zafar_tailor_records_ur_v1";
 
 type TailorRecord = {
   id: string;
@@ -38,60 +39,55 @@ type ShopTheme = {
   shopName: string;
   subtitle: string;
   address: string;
-  contactPhone: string;
   primaryColor: string;
   softBg: string;
   ownerImage: string;
 };
 
 const SHOP_INFO = {
-  shopName: "ظفر ٹیلر (Zafar Tailor Exclusive Fabrics)",
-  subtitle: "by Saleem Akhtar • 0300-5324484",
-  address: "Near Viqar-Un-Nisa College, Tipu Road, Rawalpindi",
+  shopName: "ظفر ٹیلر ایکسکلوسیو فیبرکس",
+  subtitle: "پروپرائٹر: سلیم اختر • فون: 0300-5324484",
+  address: "بمقام وقار النساء کالج، ٹیپو روڈ، راولپنڈی",
   ownerImage: "/images/tailor-friend.jpg",
 };
 
 const SHOP_THEMES: ShopTheme[] = [
   {
-    id: "royal-blue",
-    label: "رائل بلیو",
-    shopName: SHOP_INFO.shopName,
-    subtitle: SHOP_INFO.subtitle,
-    address: SHOP_INFO.address,
-    contactPhone: "03005324484",
-    primaryColor: "#1d4ed8",
-    softBg: "#eff6ff",
-    ownerImage: SHOP_INFO.ownerImage,
-  },
-  {
     id: "emerald-green",
-    label: "ایمرلڈ گرین",
+    label: "سبز تھیم",
     shopName: SHOP_INFO.shopName,
     subtitle: SHOP_INFO.subtitle,
     address: SHOP_INFO.address,
-    contactPhone: "03005324484",
     primaryColor: "#047857",
     softBg: "#ecfdf5",
     ownerImage: SHOP_INFO.ownerImage,
   },
   {
-    id: "maroon-classic",
-    label: "کلاسک میرون",
+    id: "royal-blue",
+    label: "نیلا تھیم",
     shopName: SHOP_INFO.shopName,
     subtitle: SHOP_INFO.subtitle,
     address: SHOP_INFO.address,
-    contactPhone: "03005324484",
+    primaryColor: "#1d4ed8",
+    softBg: "#eff6ff",
+    ownerImage: SHOP_INFO.ownerImage,
+  },
+  {
+    id: "maroon-classic",
+    label: "میرون تھیم",
+    shopName: SHOP_INFO.shopName,
+    subtitle: SHOP_INFO.subtitle,
+    address: SHOP_INFO.address,
     primaryColor: "#991b1b",
     softBg: "#fef2f2",
     ownerImage: SHOP_INFO.ownerImage,
   },
   {
     id: "amber-gold",
-    label: "گولڈن براؤن",
+    label: "سنہری بھورا تھیم",
     shopName: SHOP_INFO.shopName,
     subtitle: SHOP_INFO.subtitle,
     address: SHOP_INFO.address,
-    contactPhone: "03005324484",
     primaryColor: "#b45309",
     softBg: "#fffbeb",
     ownerImage: SHOP_INFO.ownerImage,
@@ -102,9 +98,9 @@ const INITIAL_RECORDS: TailorRecord[] = [
   {
     id: "14056",
     bookingNo: "14056",
-    date: "2026-12-15",
+    date: "15-12-2026",
     name: "نمونہ کسٹمر",
-    phone: "03005324484",
+    phone: "0300-5324484",
     gaj: "4 گز",
     qameezLength: "39",
     sleeve: "24",
@@ -122,7 +118,7 @@ const INITIAL_RECORDS: TailorRecord[] = [
     frontPocket: "1",
     sidePocket: "2",
     shalwarPocket: "1",
-    notes: "پرانے رجسٹر کے مطابق ریکارڈ",
+    notes: "پرانے رجسٹر کے مطابق نمونہ ریکارڈ",
     updatedAt: "آج",
   },
 ];
@@ -157,15 +153,15 @@ const FORM_FIELDS: Array<{
   label: string;
   hint: string;
 }> = [
-  { key: "bookingNo", label: "بکنگ نمبر", hint: "14056" },
-  { key: "date", label: "تاریخ", hint: "2026-12-15" },
+  { key: "bookingNo", label: "بکنگ نمبر", hint: "مثلاً 14056" },
+  { key: "date", label: "تاریخ", hint: "مثلاً 15-12-2026" },
   { key: "name", label: "نام", hint: "کسٹمر کا نام" },
   { key: "phone", label: "موبائل نمبر", hint: "0300..." },
-  { key: "gaj", label: "گز / کپڑا", hint: "4 گز" },
+  { key: "gaj", label: "گز / کپڑا", hint: "مثلاً 4 گز" },
   { key: "qameezLength", label: "لمبائی قمیض", hint: "انچ" },
   { key: "sleeve", label: "بازو", hint: "انچ" },
   { key: "shoulder", label: "تیرہ", hint: "انچ" },
-  { key: "collarOrNeck", label: "گلا", hint: "بین / کالر" },
+  { key: "collarOrNeck", label: "گلا", hint: "بین یا کالر" },
   { key: "chest", label: "چھاتی", hint: "انچ" },
   { key: "waist", label: "کمر", hint: "انچ" },
   { key: "kandha", label: "کندھا", hint: "انچ" },
@@ -175,9 +171,9 @@ const FORM_FIELDS: Array<{
   { key: "pancha", label: "پائنچہ", hint: "انچ" },
   { key: "cuffWidth", label: "کف چوڑائی", hint: "انچ" },
   { key: "pattiWidth", label: "پٹی چوڑائی", hint: "انچ" },
-  { key: "frontPocket", label: "سامنے پاکٹ", hint: "تعداد / تفصیل" },
-  { key: "sidePocket", label: "سائیڈ پاکٹ", hint: "تعداد / تفصیل" },
-  { key: "shalwarPocket", label: "شلوار پاکٹ", hint: "تعداد / تفصیل" },
+  { key: "frontPocket", label: "سامنے پاکٹ", hint: "تعداد یا تفصیل" },
+  { key: "sidePocket", label: "سائیڈ پاکٹ", hint: "تعداد یا تفصیل" },
+  { key: "shalwarPocket", label: "شلوار پاکٹ", hint: "تعداد یا تفصیل" },
   { key: "notes", label: "اضافی نوٹ", hint: "ڈیزائن یا خاص ہدایت" },
 ];
 
@@ -188,6 +184,7 @@ export default function TailorAppPage() {
 
   const [selectedTheme, setSelectedTheme] = useState<ShopTheme>(SHOP_THEMES[0]);
   const [records, setRecords] = useState<TailorRecord[]>(INITIAL_RECORDS);
+  const [recordsLoaded, setRecordsLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -201,10 +198,28 @@ export default function TailorAppPage() {
       if (window.localStorage.getItem(AUTH_STORAGE_KEY) === "1") {
         setIsUnlocked(true);
       }
+      const savedRaw = window.localStorage.getItem(RECORDS_STORAGE_KEY);
+      if (savedRaw) {
+        const parsed = JSON.parse(savedRaw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setRecords(parsed);
+        }
+      }
     } catch {
-      // اسٹوریج دستیاب نہ ہو تو لاک اسکرین ہی رہے گی
+      // اسٹوریج دستیاب نہ ہو تو ڈیفالٹ ڈیٹا رہے گا
+    } finally {
+      setRecordsLoaded(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (!recordsLoaded) return;
+    try {
+      window.localStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
+    } catch {
+      // اسٹوریج بھر جانے یا بند ہونے کی صورت میں نظر انداز کریں
+    }
+  }, [records, recordsLoaded]);
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
@@ -218,7 +233,7 @@ export default function TailorAppPage() {
         // نظر انداز کریں
       }
     } else {
-      setPasscodeError("غلط پاسورڈ/پن۔ دوبارہ کوشش کریں۔");
+      setPasscodeError("غلط پاسورڈ۔ براہِ کرم درست پاسورڈ لکھیں۔");
     }
   };
 
@@ -256,17 +271,17 @@ export default function TailorAppPage() {
     setBillPreviewUrl(url);
 
     setRawExtractedText(
-      `تصویر فائل: ${file.name} — تصویر دیکھ کر بکنگ نمبر، نام، فون نمبر، گز اور ناپ کے خانے درست کریں اور سیو کریں۔`
+      `منتخب تصویر: ${file.name} — تصویر دیکھ کر بکنگ نمبر، نام، موبائل نمبر، گز اور ناپ کے خانے درست کریں اور محفوظ کریں۔`
     );
     setStatusMessage(
-      "پرچی/رجسٹر کی تصویر لوڈ ہو گئی ہے۔ نیچے ہر لیبل کے ساتھ والے خانے میں تفصیل چیک یا ایڈٹ کر کے محفوظ کریں۔"
+      "پرچی یا رجسٹر کی تصویر لوڈ ہو گئی ہے۔ نیچے ہر نام کے ساتھ والے خانے میں تفصیل چیک یا ایڈٹ کر کے محفوظ کریں۔"
     );
   };
 
   const handleSaveRecord = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() && !form.phone.trim() && !form.bookingNo.trim()) {
-      setStatusMessage("براہِ کرم کم از کم کسٹمر کا نام، فون نمبر یا بکنگ نمبر لکھیں۔");
+      setStatusMessage("براہِ کرم کم از کم کسٹمر کا نام، موبائل نمبر یا بکنگ نمبر لکھیں۔");
       return;
     }
 
@@ -279,7 +294,7 @@ export default function TailorAppPage() {
         )
       );
       setEditingId(null);
-      setStatusMessage("کسٹمر کا ناپ اور ریکارڈ اپڈیٹ ہو گیا ہے۔");
+      setStatusMessage("کسٹمر کا ناپ اور ریکارڈ اپڈیٹ ہو کر محفوظ ہو گیا ہے۔");
     } else {
       const newRecord: TailorRecord = {
         ...form,
@@ -287,7 +302,7 @@ export default function TailorAppPage() {
         updatedAt: "ابھی محفوظ ہوا",
       };
       setRecords((prev) => [newRecord, ...prev]);
-      setStatusMessage("نیا کسٹمر ریکارڈ محفوظ ہو گیا ہے۔");
+      setStatusMessage("نیا کسٹمر ریکارڈ محفوظ ہو گیا ہے۔ پیج ریفریش کرنے پر بھی باقی رہے گا۔");
     }
 
     setForm(emptyForm);
@@ -384,7 +399,7 @@ export default function TailorAppPage() {
             {SHOP_INFO.shopName}
           </h1>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#475569" }}>
-            ریکارڈ کھولنے کے لیے پاسورڈ / پن درج کریں
+            ریکارڈ کھولنے کے لیے پاسورڈ درج کریں
           </p>
 
           <label
@@ -587,7 +602,7 @@ export default function TailorAppPage() {
           }}
         >
           <h2 style={{ marginTop: 0, fontSize: "17px" }}>
-            پرانے بل / رجسٹر کی تصویر سے ریکارڈ (چیک / ایڈٹ کر کے سیو کریں)
+            پرانے بل یا رجسٹر کی تصویر سے ریکارڈ (چیک یا ایڈٹ کر کے محفوظ کریں)
           </h2>
           <input
             id="bill-image-upload"
@@ -624,7 +639,7 @@ export default function TailorAppPage() {
                   {rawExtractedText}
                 </p>
                 <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
-                  تصویر سامنے رکھ کر نیچے ہر نام/لیبل کے ساتھ والے خانے میں تفصیل درست کریں اور محفوظ کر لیں۔
+                  تصویر سامنے رکھ کر نیچے ہر نام کے ساتھ والے خانے میں تفصیل درست کریں اور محفوظ کر لیں۔
                 </p>
               </div>
             </div>
