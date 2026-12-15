@@ -3,8 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 const APP_PASSCODE = "1234"; // یہاں اپنا مطلوبہ پاسورڈ لکھیں
-const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_ur_v1";
-const RECORDS_STORAGE_KEY = "zafar_tailor_records_ur_v1";
+const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_v1";
+const RECORDS_STORAGE_KEY = "zafar_tailor_records_v1";
 
 type TailorRecord = {
   id: string;
@@ -45,9 +45,9 @@ type ShopTheme = {
 };
 
 const SHOP_INFO = {
-  shopName: "ظفر ٹیلر ایکسکلوسیو فیبرکس",
-  subtitle: "پروپرائٹر: سلیم اختر • فون: 0300-5324484",
-  address: "بمقام وقار النساء کالج، ٹیپو روڈ، راولپنڈی",
+  shopName: "ZAFAR TAILOR EXCLUSIVE FABRICS",
+  subtitle: "by Saleem Akhtar • 0300-5324484",
+  address: "Near Viqar-Un-Nisa College, Tipu Road, Rawalpindi",
   ownerImage: "/images/tailor-friend.jpg",
 };
 
@@ -188,9 +188,6 @@ export default function TailorAppPage() {
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
-
-  const [billPreviewUrl, setBillPreviewUrl] = useState<string>("");
-  const [rawExtractedText, setRawExtractedText] = useState<string>("");
   const [statusMessage, setStatusMessage] = useState<string>("");
 
   useEffect(() => {
@@ -263,21 +260,6 @@ export default function TailorAppPage() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleBillImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const url = URL.createObjectURL(file);
-    setBillPreviewUrl(url);
-
-    setRawExtractedText(
-      `منتخب تصویر: ${file.name} — تصویر دیکھ کر بکنگ نمبر، نام، موبائل نمبر، گز اور ناپ کے خانے درست کریں اور محفوظ کریں۔`
-    );
-    setStatusMessage(
-      "پرچی یا رجسٹر کی تصویر لوڈ ہو گئی ہے۔ نیچے ہر نام کے ساتھ والے خانے میں تفصیل چیک یا ایڈٹ کر کے محفوظ کریں۔"
-    );
-  };
-
   const handleSaveRecord = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() && !form.phone.trim() && !form.bookingNo.trim()) {
@@ -306,7 +288,6 @@ export default function TailorAppPage() {
     }
 
     setForm(emptyForm);
-    setRawExtractedText("");
   };
 
   const handleEditRecord = (rec: TailorRecord) => {
@@ -372,7 +353,6 @@ export default function TailorAppPage() {
   if (!isUnlocked) {
     return (
       <div
-        dir="rtl"
         style={{
           minHeight: "100vh",
           backgroundColor: "#ecfdf5",
@@ -380,7 +360,7 @@ export default function TailorAppPage() {
           alignItems: "center",
           justifyContent: "center",
           padding: "16px",
-          fontFamily: "sans-serif",
+          fontFamily: "'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, sans-serif",
         }}
       >
         <form
@@ -395,60 +375,67 @@ export default function TailorAppPage() {
             borderTop: "5px solid #047857",
           }}
         >
-          <h1 style={{ margin: "0 0 6px", fontSize: "20px", color: "#064e3b" }}>
-            {SHOP_INFO.shopName}
-          </h1>
-          <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#475569" }}>
-            ریکارڈ کھولنے کے لیے پاسورڈ درج کریں
-          </p>
-
-          <label
-            htmlFor="app-passcode"
-            style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px" }}
-          >
-            پاسورڈ
-          </label>
-          <input
-            id="app-passcode"
-            name="appPasscode"
-            type="password"
-            value={passcodeInput}
-            onChange={(e) => setPasscodeInput(e.target.value)}
-            placeholder="پاسورڈ لکھیں"
-            autoFocus
-            style={{
-              width: "100%",
-              padding: "11px 12px",
-              borderRadius: "8px",
-              border: "1px solid #cbd5e1",
-              fontSize: "15px",
-              boxSizing: "border-box",
-              marginBottom: "10px",
-            }}
-          />
-
-          {passcodeError && (
-            <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#dc2626" }}>
-              {passcodeError}
+          <div dir="ltr" style={{ textAlign: "left", marginBottom: "14px" }}>
+            <h1 style={{ margin: "0 0 4px", fontSize: "19px", color: "#064e3b" }}>
+              {SHOP_INFO.shopName}
+            </h1>
+            <p style={{ margin: "0 0 2px", fontSize: "12px", color: "#475569" }}>
+              {SHOP_INFO.subtitle}
             </p>
-          )}
+            <p style={{ margin: 0, fontSize: "11px", color: "#64748b" }}>
+              {SHOP_INFO.address}
+            </p>
+          </div>
 
-          <button
-            type="submit"
-            style={{
-              width: "100%",
-              padding: "11px 16px",
-              borderRadius: "8px",
-              border: "none",
-              backgroundColor: "#047857",
-              color: "#ffffff",
-              fontSize: "15px",
-              fontWeight: "bold",
-              cursor: "pointer",
-            }}
-          >
-            ان لاک کریں
-          </button>
+          <div dir="rtl">
+            <label
+              htmlFor="app-passcode"
+              style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px" }}
+            >
+              پاسورڈ درج کریں
+            </label>
+            <input
+              id="app-passcode"
+              name="appPasscode"
+              type="password"
+              value={passcodeInput}
+              onChange={(e) => setPasscodeInput(e.target.value)}
+              placeholder="پاسورڈ لکھیں"
+              autoFocus
+              style={{
+                width: "100%",
+                padding: "11px 12px",
+                borderRadius: "8px",
+                border: "1px solid #cbd5e1",
+                fontSize: "15px",
+                boxSizing: "border-box",
+                marginBottom: "10px",
+              }}
+            />
+
+            {passcodeError && (
+              <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#dc2626" }}>
+                {passcodeError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              style={{
+                width: "100%",
+                padding: "11px 16px",
+                borderRadius: "8px",
+                border: "none",
+                backgroundColor: "#047857",
+                color: "#ffffff",
+                fontSize: "15px",
+                fontWeight: "bold",
+                cursor: "pointer",
+              }}
+            >
+              ان لاک کریں
+            </button>
+          </div>
         </form>
       </div>
     );
@@ -456,15 +443,15 @@ export default function TailorAppPage() {
 
   return (
     <div
-      dir="rtl"
       style={{
         minHeight: "100vh",
         backgroundColor: selectedTheme.softBg,
         padding: "16px",
-        fontFamily: "sans-serif",
+        fontFamily: "'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, sans-serif",
       }}
     >
       <div style={{ maxWidth: "980px", margin: "0 auto" }}>
+        {/* ہیڈر */}
         <div
           style={{
             backgroundColor: selectedTheme.primaryColor,
@@ -479,7 +466,15 @@ export default function TailorAppPage() {
             marginBottom: "16px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            dir="ltr"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              textAlign: "left",
+            }}
+          >
             <img
               src={selectedTheme.ownerImage}
               alt={selectedTheme.shopName}
@@ -503,7 +498,10 @@ export default function TailorAppPage() {
             </div>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+          <div
+            dir="rtl"
+            style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}
+          >
             {SHOP_THEMES.map((theme) => (
               <button
                 key={theme.id}
@@ -546,279 +544,232 @@ export default function TailorAppPage() {
           </div>
         </div>
 
-        {statusMessage && (
+        {/* اردو ورک اسپیس */}
+        <div dir="rtl">
+          {statusMessage && (
+            <div
+              style={{
+                backgroundColor: "#ffffff",
+                borderRight: `4px solid ${selectedTheme.primaryColor}`,
+                padding: "10px 14px",
+                borderRadius: "8px",
+                marginBottom: "14px",
+                fontSize: "14px",
+              }}
+            >
+              {statusMessage}
+            </div>
+          )}
+
+          {/* سرچ بار */}
           <div
             style={{
               backgroundColor: "#ffffff",
-              borderRight: `4px solid ${selectedTheme.primaryColor}`,
-              padding: "10px 14px",
-              borderRadius: "8px",
-              marginBottom: "14px",
-              fontSize: "14px",
+              padding: "14px",
+              borderRadius: "12px",
+              marginBottom: "16px",
             }}
           >
-            {statusMessage}
+            <label
+              htmlFor="record-search"
+              style={{ display: "block", fontWeight: "bold", marginBottom: "6px" }}
+            >
+              نام، موبائل نمبر یا بکنگ نمبر سے تلاش کریں
+            </label>
+            <input
+              id="record-search"
+              name="recordSearch"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="مثلاً 14056، سلیم یا 03005324484..."
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "8px",
+                border: "1px solid #cbd5e1",
+                fontSize: "15px",
+                boxSizing: "border-box",
+              }}
+            />
           </div>
-        )}
 
-        <div
-          style={{
-            backgroundColor: "#ffffff",
-            padding: "14px",
-            borderRadius: "12px",
-            marginBottom: "16px",
-          }}
-        >
-          <label
-            htmlFor="record-search"
-            style={{ display: "block", fontWeight: "bold", marginBottom: "6px" }}
-          >
-            نام، موبائل نمبر یا بکنگ نمبر سے تلاش کریں
-          </label>
-          <input
-            id="record-search"
-            name="recordSearch"
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="مثلاً 14056، سلیم یا 03005324484..."
+          {/* ناپ فارم */}
+          <form
+            onSubmit={handleSaveRecord}
             style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "8px",
-              border: "1px solid #cbd5e1",
-              fontSize: "15px",
-              boxSizing: "border-box",
+              backgroundColor: "#ffffff",
+              padding: "16px",
+              borderRadius: "12px",
+              marginBottom: "18px",
             }}
-          />
-        </div>
+          >
+            <h2 style={{ marginTop: 0, fontSize: "17px", marginBottom: "12px" }}>
+              {editingId ? "کسٹمر ریکارڈ ایڈٹ کریں" : "نیا کسٹمر اور ناپ محفوظ کریں"}
+            </h2>
 
-        <div
-          style={{
-            backgroundColor: "#ffffff",
-            padding: "14px",
-            borderRadius: "12px",
-            marginBottom: "16px",
-          }}
-        >
-          <h2 style={{ marginTop: 0, fontSize: "17px" }}>
-            پرانے بل یا رجسٹر کی تصویر سے ریکارڈ (چیک یا ایڈٹ کر کے محفوظ کریں)
-          </h2>
-          <input
-            id="bill-image-upload"
-            name="billImageUpload"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={handleBillImageChange}
-          />
-
-          {billPreviewUrl && (
             <div
               style={{
-                display: "flex",
-                flexWrap: "wrap",
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
                 gap: "12px",
-                marginTop: "12px",
-                alignItems: "flex-start",
               }}
             >
-              <img
-                src={billPreviewUrl}
-                alt="پرانا بل یا رجسٹر"
-                style={{
-                  width: "150px",
-                  height: "150px",
-                  objectFit: "cover",
-                  borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                }}
-              />
-              <div style={{ flex: 1, minWidth: "240px" }}>
-                <p style={{ margin: "0 0 6px", fontSize: "13px", color: "#334155" }}>
-                  {rawExtractedText}
-                </p>
-                <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
-                  تصویر سامنے رکھ کر نیچے ہر نام کے ساتھ والے خانے میں تفصیل درست کریں اور محفوظ کر لیں۔
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <form
-          onSubmit={handleSaveRecord}
-          style={{
-            backgroundColor: "#ffffff",
-            padding: "16px",
-            borderRadius: "12px",
-            marginBottom: "18px",
-          }}
-        >
-          <h2 style={{ marginTop: 0, fontSize: "17px", marginBottom: "12px" }}>
-            {editingId ? "کسٹمر ریکارڈ ایڈٹ کریں" : "نیا کسٹمر اور ناپ محفوظ کریں"}
-          </h2>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-              gap: "12px",
-            }}
-          >
-            {FORM_FIELDS.map((field) => (
-              <div
-                key={field.key}
-                style={{
-                  borderBottom: `2px solid ${selectedTheme.primaryColor}`,
-                  paddingBottom: "8px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "5px",
-                }}
-              >
-                <label
-                  htmlFor={`field-${field.key}`}
+              {FORM_FIELDS.map((field) => (
+                <div
+                  key={field.key}
                   style={{
-                    fontSize: "13px",
-                    fontWeight: "bold",
-                    color: "#0f172a",
+                    borderBottom: `2px solid ${selectedTheme.primaryColor}`,
+                    paddingBottom: "8px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "5px",
                   }}
                 >
-                  {field.label}
-                </label>
-                <input
-                  id={`field-${field.key}`}
-                  name={field.key}
-                  type="text"
-                  value={form[field.key]}
-                  onChange={(e) => handleFieldChange(field.key, e.target.value)}
-                  placeholder={field.hint}
-                  style={inputStyle}
-                />
-              </div>
-            ))}
-          </div>
+                  <label
+                    htmlFor={`field-${field.key}`}
+                    style={{
+                      fontSize: "13px",
+                      fontWeight: "bold",
+                      color: "#0f172a",
+                    }}
+                  >
+                    {field.label}
+                  </label>
+                  <input
+                    id={`field-${field.key}`}
+                    name={field.key}
+                    type="text"
+                    value={form[field.key]}
+                    onChange={(e) => handleFieldChange(field.key, e.target.value)}
+                    placeholder={field.hint}
+                    style={inputStyle}
+                  />
+                </div>
+              ))}
+            </div>
 
-          <div style={{ display: "flex", gap: "10px", marginTop: "16px", flexWrap: "wrap" }}>
-            <button
-              type="submit"
-              style={{
-                backgroundColor: selectedTheme.primaryColor,
-                color: "#ffffff",
-                border: "none",
-                padding: "10px 18px",
-                borderRadius: "8px",
-                cursor: "pointer",
-                fontWeight: "bold",
-              }}
-            >
-              {editingId ? "تبدیلی محفوظ کریں" : "ریکارڈ محفوظ کریں"}
-            </button>
-
-            {editingId && (
+            <div style={{ display: "flex", gap: "10px", marginTop: "16px", flexWrap: "wrap" }}>
               <button
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setForm(emptyForm);
-                }}
+                type="submit"
                 style={{
-                  backgroundColor: "#e2e8f0",
-                  color: "#0f172a",
+                  backgroundColor: selectedTheme.primaryColor,
+                  color: "#ffffff",
                   border: "none",
-                  padding: "10px 16px",
+                  padding: "10px 18px",
                   borderRadius: "8px",
                   cursor: "pointer",
+                  fontWeight: "bold",
                 }}
               >
-                منسوخ کریں
+                {editingId ? "تبدیلی محفوظ کریں" : "ریکارڈ محفوظ کریں"}
               </button>
-            )}
-          </div>
-        </form>
 
-        <div style={{ display: "grid", gap: "12px" }}>
-          {filteredRecords.map((rec) => (
-            <div
-              key={rec.id}
-              style={{
-                backgroundColor: "#ffffff",
-                borderRadius: "12px",
-                padding: "14px",
-                borderRight: `4px solid ${selectedTheme.primaryColor}`,
-              }}
-            >
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingId(null);
+                    setForm(emptyForm);
+                  }}
+                  style={{
+                    backgroundColor: "#e2e8f0",
+                    color: "#0f172a",
+                    border: "none",
+                    padding: "10px 16px",
+                    borderRadius: "8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  منسوخ کریں
+                </button>
+              )}
+            </div>
+          </form>
+
+          {/* ریکارڈ لسٹ */}
+          <div style={{ display: "grid", gap: "12px" }}>
+            {filteredRecords.map((rec) => (
               <div
+                key={rec.id}
                 style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  flexWrap: "wrap",
-                  gap: "8px",
+                  backgroundColor: "#ffffff",
+                  borderRadius: "12px",
+                  padding: "14px",
+                  borderRight: `4px solid ${selectedTheme.primaryColor}`,
                 }}
               >
-                <div>
-                  <strong style={{ fontSize: "16px" }}>{rec.name || "بغیر نام"}</strong>{" "}
-                  <span style={{ color: "#475569" }}>({rec.phone || "نمبر موجود نہیں"})</span>
-                  <div style={{ fontSize: "12px", color: "#64748b" }}>
-                    بکنگ: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • گز: {rec.gaj || "-"} •{" "}
-                    {rec.updatedAt}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: "8px",
+                  }}
+                >
+                  <div>
+                    <strong style={{ fontSize: "16px" }}>{rec.name || "بغیر نام"}</strong>{" "}
+                    <span style={{ color: "#475569" }}>({rec.phone || "نمبر موجود نہیں"})</span>
+                    <div style={{ fontSize: "12px", color: "#64748b" }}>
+                      بکنگ: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • گز: {rec.gaj || "-"} •{" "}
+                      {rec.updatedAt}
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button
+                      type="button"
+                      onClick={() => handleEditRecord(rec)}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        backgroundColor: "#f8fafc",
+                        cursor: "pointer",
+                      }}
+                    >
+                      ایڈٹ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => shareOnWhatsApp(rec)}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: "8px",
+                        border: "none",
+                        backgroundColor: "#16a34a",
+                        color: "#ffffff",
+                        cursor: "pointer",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      واٹس ایپ
+                    </button>
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <button
-                    type="button"
-                    onClick={() => handleEditRecord(rec)}
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      backgroundColor: "#f8fafc",
-                      cursor: "pointer",
-                    }}
-                  >
-                    ایڈٹ
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => shareOnWhatsApp(rec)}
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: "8px",
-                      border: "none",
-                      backgroundColor: "#16a34a",
-                      color: "#ffffff",
-                      cursor: "pointer",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    واٹس ایپ
-                  </button>
+                <div
+                  style={{
+                    marginTop: "10px",
+                    fontSize: "13px",
+                    color: "#1e293b",
+                    lineHeight: 1.75,
+                  }}
+                >
+                  لمبائی قمیض: <b>{rec.qameezLength || "-"}</b> | بازو: <b>{rec.sleeve || "-"}</b> |
+                  تیرہ: <b>{rec.shoulder || "-"}</b> | گلا: <b>{rec.collarOrNeck || "-"}</b> |
+                  چھاتی: <b>{rec.chest || "-"}</b> | کمر: <b>{rec.waist || "-"}</b> | کندھا:{" "}
+                  <b>{rec.kandha || "-"}</b> | گھیرا: <b>{rec.damans || "-"}</b> | شلوار لمبائی:{" "}
+                  <b>{rec.shalwarLength || "-"}</b> | شلوار گھیرا: <b>{rec.shalwarDamans || "-"}</b> |
+                  پائنچہ: <b>{rec.pancha || "-"}</b> | کف چوڑائی: <b>{rec.cuffWidth || "-"}</b> |
+                  پٹی چوڑائی: <b>{rec.pattiWidth || "-"}</b> | سامنے پاکٹ:{" "}
+                  <b>{rec.frontPocket || "-"}</b> | سائیڈ پاکٹ: <b>{rec.sidePocket || "-"}</b> |
+                  شلوار پاکٹ: <b>{rec.shalwarPocket || "-"}</b>
+                  {rec.notes ? ` | نوٹ: ${rec.notes}` : ""}
                 </div>
               </div>
-
-              <div
-                style={{
-                  marginTop: "10px",
-                  fontSize: "13px",
-                  color: "#1e293b",
-                  lineHeight: 1.75,
-                }}
-              >
-                لمبائی قمیض: <b>{rec.qameezLength || "-"}</b> | بازو: <b>{rec.sleeve || "-"}</b> |
-                تیرہ: <b>{rec.shoulder || "-"}</b> | گلا: <b>{rec.collarOrNeck || "-"}</b> |
-                چھاتی: <b>{rec.chest || "-"}</b> | کمر: <b>{rec.waist || "-"}</b> | کندھا:{" "}
-                <b>{rec.kandha || "-"}</b> | گھیرا: <b>{rec.damans || "-"}</b> | شلوار لمبائی:{" "}
-                <b>{rec.shalwarLength || "-"}</b> | شلوار گھیرا: <b>{rec.shalwarDamans || "-"}</b> |
-                پائنچہ: <b>{rec.pancha || "-"}</b> | کف چوڑائی: <b>{rec.cuffWidth || "-"}</b> |
-                پٹی چوڑائی: <b>{rec.pattiWidth || "-"}</b> | سامنے پاکٹ:{" "}
-                <b>{rec.frontPocket || "-"}</b> | سائیڈ پاکٹ: <b>{rec.sidePocket || "-"}</b> |
-                شلوار پاکٹ: <b>{rec.shalwarPocket || "-"}</b>
-                {rec.notes ? ` | نوٹ: ${rec.notes}` : ""}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </div>
