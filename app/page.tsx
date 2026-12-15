@@ -96,36 +96,6 @@ const SHOP_THEMES: ShopTheme[] = [
   },
 ];
 
-const INITIAL_RECORDS: TailorRecord[] = [
-  {
-    id: "14056",
-    bookingNo: "14056",
-    date: "15-12-2026",
-    customerReceiveDate: "22-12-2026",
-    name: "نمونہ کسٹمر",
-    phone: "0300-5324484",
-    gaj: "4 گز",
-    qameezLength: "39",
-    sleeve: "24",
-    shoulder: "18",
-    collarOrNeck: "بین 15",
-    chest: "22",
-    waist: "21",
-    kandha: "9.5",
-    damans: "23",
-    shalwarLength: "38",
-    shalwarDamans: "14",
-    pancha: "8",
-    cuffWidth: "3",
-    pattiWidth: "1.2",
-    frontPocket: "1",
-    sidePocket: "2",
-    shalwarPocket: "1",
-    notes: "پرانے رجسٹر کے مطابق نمونہ ریکارڈ",
-    updatedAt: "آج",
-  },
-];
-
 const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
   bookingNo: "",
   date: "",
@@ -183,7 +153,7 @@ const FORM_FIELDS: Array<{
   { key: "notes", label: "اضافی نوٹ", hint: "ڈیزائن یا خاص ہدایت" },
 ];
 
-// کارڈ میں نیچے سٹیپ بائی سٹیپ (1, 2, 3, 4...) دکھانے کے لیے ناپ کی فہرست
+// کارڈ میں نیچے سٹیپ بائی سٹیپ (1, 2, 3, 4...) اور پرچی کی ترتیب کے مطابق ناپ کی فہرست
 const MEASUREMENT_STEPS: Array<{
   key: keyof Omit<TailorRecord, "id" | "updatedAt">;
   label: string;
@@ -262,7 +232,6 @@ export default function TailorAppPage() {
 
   const [selectedTheme, setSelectedTheme] = useState<ShopTheme>(SHOP_THEMES[0]);
   const [records, setRecords] = useState<TailorRecord[]>([]);
-  const [recordsLoaded, setRecordsLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -297,7 +266,6 @@ export default function TailorAppPage() {
         // نظر انداز کریں
       }
       setRecords(list);
-      setRecordsLoaded(true);
     } catch {
       setStatusMessage("سرور سے ریکارڈ لوڈ نہیں ہو سکے۔ انٹرنیٹ چیک کر کے صفحہ ریفریش کریں۔");
     }
@@ -347,7 +315,6 @@ export default function TailorAppPage() {
   const handleLock = () => {
     fetch("/api/login", { method: "DELETE" }).catch(() => {});
     setRecords([]);
-    setRecordsLoaded(false);
     setIsUnlocked(false);
     setPasscodeInput("");
     setPasscodeError("");
@@ -461,13 +428,14 @@ export default function TailorAppPage() {
       `*${selectedTheme.shopName}*`,
       `${selectedTheme.subtitle}`,
       `${selectedTheme.address}`,
-      rec.bookingNo ? `بکنگ نمبر: ${rec.bookingNo}` : "",
-      rec.date ? `تاریخ: ${rec.date}` : "",
-      rec.customerReceiveDate ? `کسٹمر ریسیو ڈیٹ: ${rec.customerReceiveDate}` : "",
-      `نام: ${rec.name || "-"} | موبائل: ${rec.phone || "-"}`,
-      `گز: ${rec.gaj || "-"}`,
+      rec.bookingNo ? `بکنگ نمبر ──── ${rec.bookingNo}` : "",
+      rec.date ? `تاریخ ──── ${rec.date}` : "",
+      rec.customerReceiveDate ? `کسٹمر ریسیو ڈیٹ ──── ${rec.customerReceiveDate}` : "",
+      `نام ──── ${rec.name || "-"}`,
+      `موبائل نمبر ──── ${rec.phone || "-"}`,
+      `گز / کپڑا ──── ${rec.gaj || "-"}`,
       ...MEASUREMENT_STEPS.map(
-        (step, idx) => `${idx + 1}. ${step.label}: ${rec[step.key] || "-"}`
+        (step, idx) => `${idx + 1}. ${step.label} ──── ${rec[step.key] || "-"}`
       ),
     ]
       .filter(Boolean)
@@ -736,7 +704,7 @@ export default function TailorAppPage() {
             />
           </div>
 
-          {/* سیو کرنے سے پہلے: نیچے کی طرف سٹیپ بائی سٹیپ (1, 2, 3, 4...) فارم */}
+          {/* سیو کرنے سے پہلے: نام کے ساتھ آگے لکیر اور سٹیپ بائی سٹیپ فارم */}
           <form
             onSubmit={handleSaveRecord}
             style={{
@@ -754,30 +722,46 @@ export default function TailorAppPage() {
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: "10px",
+                gap: "12px",
               }}
             >
               {FORM_FIELDS.map((field, idx) => (
                 <div
                   key={field.key}
                   style={{
-                    borderBottom: `2px solid ${selectedTheme.primaryColor}`,
-                    paddingBottom: "8px",
                     display: "flex",
-                    flexDirection: "column",
-                    gap: "5px",
+                    alignItems: "center",
+                    gap: "12px",
+                    paddingBottom: "8px",
+                    borderBottom: "1px solid #e2e8f0",
+                    flexWrap: "wrap",
                   }}
                 >
                   <label
                     htmlFor={`field-${field.key}`}
                     style={{
+                      minWidth: "210px",
                       fontSize: "15px",
                       fontWeight: "bold",
                       color: "#0f172a",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
                     }}
                   >
-                    {idx + 1}. {field.label}
+                    <span>
+                      {idx + 1}. {field.label}
+                    </span>
+                    <span
+                      style={{
+                        display: "inline-block",
+                        width: "36px",
+                        borderBottom: `2px solid ${selectedTheme.primaryColor}`,
+                        transform: "translateY(2px)",
+                      }}
+                    />
                   </label>
+
                   <input
                     id={`field-${field.key}`}
                     name={field.key}
@@ -785,7 +769,7 @@ export default function TailorAppPage() {
                     value={form[field.key]}
                     onChange={(e) => handleFieldChange(field.key, e.target.value)}
                     placeholder={field.hint}
-                    style={inputStyle}
+                    style={linedInputStyle}
                   />
                 </div>
               ))}
@@ -829,7 +813,7 @@ export default function TailorAppPage() {
             </div>
           </form>
 
-          {/* سیو ہونے کے بعد: نیچے کی طرف سٹیپ بائی سٹیپ (1, 2, 3, 4...) کارڈ */}
+          {/* سیو ہونے کے بعد: نام کے ساتھ آگے لکیر اور نیچے سٹیپ بائی سٹیپ کارڈ */}
           <div style={{ display: "grid", gap: "12px" }}>
             {filteredRecords.map((rec) => (
               <div
@@ -913,18 +897,34 @@ export default function TailorAppPage() {
                     lineHeight: 1.8,
                     display: "flex",
                     flexDirection: "column",
-                    gap: "4px",
+                    gap: "6px",
                   }}
                 >
                   {MEASUREMENT_STEPS.map((step, idx) => (
                     <div
                       key={step.key}
                       style={{
-                        padding: "4px 8px",
-                        borderBottom: "1px dashed #e2e8f0",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        padding: "4px 6px",
+                        borderBottom: "1px dashed #cbd5e1",
                       }}
                     >
-                      <b>{idx + 1}. {step.label}:</b> <span>{rec[step.key] || "-"}</span>
+                      <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>
+                        {idx + 1}. {step.label}
+                      </span>
+                      <span
+                        style={{
+                          flex: 1,
+                          borderBottom: "1.5px solid #334155",
+                          minWidth: "28px",
+                          transform: "translateY(2px)",
+                        }}
+                      />
+                      <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>
+                        {rec[step.key] || "-"}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -937,11 +937,15 @@ export default function TailorAppPage() {
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  padding: "8px 10px",
-  borderRadius: "8px",
-  border: "1px solid #cbd5e1",
+const linedInputStyle: React.CSSProperties = {
+  flex: 1,
+  minWidth: "180px",
+  padding: "6px 8px",
+  border: "none",
+  borderBottom: "2px solid #334155",
+  borderRadius: "0",
+  backgroundColor: "transparent",
   fontSize: "15px",
-  width: "100%",
   boxSizing: "border-box",
+  outline: "none",
 };
