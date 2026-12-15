@@ -4,19 +4,27 @@ import React, { useMemo, useState } from "react";
 
 type TailorRecord = {
   id: string;
+  bookingNo: string;
+  date: string;
   name: string;
   phone: string;
   gaj: string;
-  length: string;
-  shoulder: string;
+  qameezLength: string;
   sleeve: string;
+  shoulder: string;
+  collarOrNeck: string;
   chest: string;
   waist: string;
+  kandha: string;
   damans: string;
-  shalwar: string;
+  shalwarLength: string;
+  shalwarDamans: string;
   pancha: string;
-  collarOrBan: string;
-  cuff: string;
+  cuffWidth: string;
+  pattiWidth: string;
+  frontPocket: string;
+  sidePocket: string;
+  shalwarPocket: string;
   notes: string;
   updatedAt: string;
 };
@@ -25,81 +33,119 @@ type ShopTheme = {
   id: string;
   label: string;
   shopName: string;
+  subtitle: string;
+  address: string;
+  contactPhone: string;
   primaryColor: string;
   softBg: string;
   ownerImage: string;
+};
+
+const SHOP_INFO = {
+  shopName: "ظفر ٹیلر (Zafar Tailor Exclusive Fabrics)",
+  subtitle: "by Saleem Akhtar • 0300-5324484",
+  address: "Near Viqar-Un-Nisa College, Tipu Road, Rawalpindi",
+  ownerImage: "/images/tailor-friend.jpg",
 };
 
 const SHOP_THEMES: ShopTheme[] = [
   {
     id: "royal-blue",
     label: "رائل بلیو",
-    shopName: "دوست ٹیلرز اینڈ فیبرکس",
+    shopName: SHOP_INFO.shopName,
+    subtitle: SHOP_INFO.subtitle,
+    address: SHOP_INFO.address,
+    contactPhone: "03005324484",
     primaryColor: "#1d4ed8",
     softBg: "#eff6ff",
-    ownerImage: "/images/tailor-friend.jpg",
+    ownerImage: SHOP_INFO.ownerImage,
   },
   {
     id: "emerald-green",
     label: "ایمرلڈ گرین",
-    shopName: "دوست ٹیلرز اینڈ فیبرکس",
+    shopName: SHOP_INFO.shopName,
+    subtitle: SHOP_INFO.subtitle,
+    address: SHOP_INFO.address,
+    contactPhone: "03005324484",
     primaryColor: "#047857",
     softBg: "#ecfdf5",
-    ownerImage: "/images/tailor-friend.jpg",
+    ownerImage: SHOP_INFO.ownerImage,
   },
   {
     id: "maroon-classic",
     label: "کلاسک میرون",
-    shopName: "دوست ٹیلرز اینڈ فیبرکس",
+    shopName: SHOP_INFO.shopName,
+    subtitle: SHOP_INFO.subtitle,
+    address: SHOP_INFO.address,
+    contactPhone: "03005324484",
     primaryColor: "#991b1b",
     softBg: "#fef2f2",
-    ownerImage: "/images/tailor-friend.jpg",
+    ownerImage: SHOP_INFO.ownerImage,
   },
   {
     id: "amber-gold",
     label: "گولڈن براؤن",
-    shopName: "دوست ٹیلرز اینڈ فیبرکس",
+    shopName: SHOP_INFO.shopName,
+    subtitle: SHOP_INFO.subtitle,
+    address: SHOP_INFO.address,
+    contactPhone: "03005324484",
     primaryColor: "#b45309",
     softBg: "#fffbeb",
-    ownerImage: "/images/tailor-friend.jpg",
+    ownerImage: SHOP_INFO.ownerImage,
   },
 ];
 
 const INITIAL_RECORDS: TailorRecord[] = [
   {
-    id: "1",
-    name: "کامران احمد",
-    phone: "03005551234",
+    id: "14056",
+    bookingNo: "14056",
+    date: "2026-12-15",
+    name: "نمونہ کسٹمر",
+    phone: "03005324484",
     gaj: "4 گز",
-    length: "39",
-    shoulder: "18",
+    qameezLength: "39",
     sleeve: "24",
+    shoulder: "18",
+    collarOrNeck: "بین 15",
     chest: "22",
     waist: "21",
+    kandha: "9.5",
     damans: "23",
-    shalwar: "38",
+    shalwarLength: "38",
+    shalwarDamans: "14",
     pancha: "8",
-    collarOrBan: "بین 15",
-    cuff: "9",
-    notes: "فرنٹ پاکٹ، سادہ کف",
+    cuffWidth: "3",
+    pattiWidth: "1.2",
+    frontPocket: "1",
+    sidePocket: "2",
+    shalwarPocket: "1",
+    notes: "پرانے رجسٹر کے مطابق ریکارڈ",
     updatedAt: "آج",
   },
 ];
 
 const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
+  bookingNo: "",
+  date: "",
   name: "",
   phone: "",
   gaj: "",
-  length: "",
-  shoulder: "",
+  qameezLength: "",
   sleeve: "",
+  shoulder: "",
+  collarOrNeck: "",
   chest: "",
   waist: "",
+  kandha: "",
   damans: "",
-  shalwar: "",
+  shalwarLength: "",
+  shalwarDamans: "",
   pancha: "",
-  collarOrBan: "",
-  cuff: "",
+  cuffWidth: "",
+  pattiWidth: "",
+  frontPocket: "",
+  sidePocket: "",
+  shalwarPocket: "",
   notes: "",
 };
 
@@ -118,7 +164,10 @@ export default function TailorAppPage() {
     const q = search.trim().toLowerCase();
     if (!q) return records;
     return records.filter(
-      (r) => r.name.toLowerCase().includes(q) || r.phone.toLowerCase().includes(q)
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.phone.toLowerCase().includes(q) ||
+        r.bookingNo.toLowerCase().includes(q)
     );
   }, [records, search]);
 
@@ -134,17 +183,17 @@ export default function TailorAppPage() {
     setBillPreviewUrl(url);
 
     setRawExtractedText(
-      `تصویر فائل: ${file.name} — براہِ کرم تصویر دیکھ کر نام، فون نمبر، گز اور ناپ کے خانے چیک/درست کر کے سیو کریں۔`
+      `تصویر فائل: ${file.name} — تصویر دیکھ کر بکنگ نمبر، نام، فون نمبر، گز اور ناپ کے خانے درست کریں اور سیو کریں۔`
     );
     setStatusMessage(
-      "بل کی تصویر لوڈ ہو گئی ہے۔ نیچے فارم میں تفصیل چیک یا ایڈٹ کریں اور پھر Save Record دبائیں۔"
+      "پرچی/رجسٹر کی تصویر لوڈ ہو گئی ہے۔ نیچے فارم میں تفصیل چیک یا ایڈٹ کر کے محفوظ کریں۔"
     );
   };
 
   const handleSaveRecord = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim() && !form.phone.trim()) {
-      setStatusMessage("براہِ کرم کم از کم کسٹمر کا نام یا فون نمبر لکھیں۔");
+    if (!form.name.trim() && !form.phone.trim() && !form.bookingNo.trim()) {
+      setStatusMessage("براہِ کرم کم از کم کسٹمر کا نام، فون نمبر یا بکنگ نمبر لکھیں۔");
       return;
     }
 
@@ -175,22 +224,30 @@ export default function TailorAppPage() {
   const handleEditRecord = (rec: TailorRecord) => {
     setEditingId(rec.id);
     setForm({
+      bookingNo: rec.bookingNo,
+      date: rec.date,
       name: rec.name,
       phone: rec.phone,
       gaj: rec.gaj,
-      length: rec.length,
-      shoulder: rec.shoulder,
+      qameezLength: rec.qameezLength,
       sleeve: rec.sleeve,
+      shoulder: rec.shoulder,
+      collarOrNeck: rec.collarOrNeck,
       chest: rec.chest,
       waist: rec.waist,
+      kandha: rec.kandha,
       damans: rec.damans,
-      shalwar: rec.shalwar,
+      shalwarLength: rec.shalwarLength,
+      shalwarDamans: rec.shalwarDamans,
       pancha: rec.pancha,
-      collarOrBan: rec.collarOrBan,
-      cuff: rec.cuff,
+      cuffWidth: rec.cuffWidth,
+      pattiWidth: rec.pattiWidth,
+      frontPocket: rec.frontPocket,
+      sidePocket: rec.sidePocket,
+      shalwarPocket: rec.shalwarPocket,
       notes: rec.notes,
     });
-    setStatusMessage(`${rec.name || rec.phone} کا ریکارڈ ایڈٹ کے لیے کھل گیا ہے۔`);
+    setStatusMessage(`${rec.name || rec.bookingNo || rec.phone} کا ریکارڈ ایڈٹ کے لیے کھل گیا ہے۔`);
   };
 
   const shareOnWhatsApp = (rec: TailorRecord) => {
@@ -201,13 +258,17 @@ export default function TailorAppPage() {
 
     const text = [
       `*${selectedTheme.shopName}*`,
-      `کسٹمر: ${rec.name || "-"}`,
-      `فون: ${rec.phone || "-"}`,
-      `کپڑا / گز: ${rec.gaj || "-"}`,
-      `لمبائی: ${rec.length || "-"} | تیرا: ${rec.shoulder || "-"} | بازو: ${rec.sleeve || "-"}`,
-      `چھاتی: ${rec.chest || "-"} | کمر: ${rec.waist || "-"} | گھیرا: ${rec.damans || "-"}`,
-      `شلوار: ${rec.shalwar || "-"} | پائنچہ: ${rec.pancha || "-"}`,
-      `بین/کالر: ${rec.collarOrBan || "-"} | کف: ${rec.cuff || "-"}`,
+      `${selectedTheme.subtitle}`,
+      `${selectedTheme.address}`,
+      rec.bookingNo ? `بکنگ نمبر: ${rec.bookingNo}` : "",
+      rec.date ? `تاریخ: ${rec.date}` : "",
+      `نام: ${rec.name || "-"} | موبائل: ${rec.phone || "-"}`,
+      `گز: ${rec.gaj || "-"}`,
+      `لمبائی قمیض: ${rec.qameezLength || "-"} | بازو: ${rec.sleeve || "-"} | تیرہ: ${rec.shoulder || "-"} | گلا: ${rec.collarOrNeck || "-"}`,
+      `چھاتی: ${rec.chest || "-"} | کمر: ${rec.waist || "-"} | کندھا: ${rec.kandha || "-"} | گھیرا: ${rec.damans || "-"}`,
+      `شلوار لمبائی: ${rec.shalwarLength || "-"} | شلوار گھیرا: ${rec.shalwarDamans || "-"} | پائنچہ: ${rec.pancha || "-"}`,
+      `کف چوڑائی: ${rec.cuffWidth || "-"} | پٹی چوڑائی: ${rec.pattiWidth || "-"}`,
+      `سامنے پاکٹ: ${rec.frontPocket || "-"} | سائیڈ پاکٹ: ${rec.sidePocket || "-"} | شلوار پاکٹ: ${rec.shalwarPocket || "-"}`,
       rec.notes ? `نوٹ: ${rec.notes}` : "",
     ]
       .filter(Boolean)
@@ -230,7 +291,7 @@ export default function TailorAppPage() {
         fontFamily: "sans-serif",
       }}
     >
-      <div style={{ maxWidth: "960px", margin: "0 auto" }}>
+      <div style={{ maxWidth: "980px", margin: "0 auto" }}>
         <div
           style={{
             backgroundColor: selectedTheme.primaryColor,
@@ -260,8 +321,11 @@ export default function TailorAppPage() {
             />
             <div>
               <h1 style={{ margin: 0, fontSize: "20px" }}>{selectedTheme.shopName}</h1>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", opacity: 0.92 }}>
-                کسٹمر ناپ، گز اور آرڈر ریکارڈ سسٹم
+              <p style={{ margin: "4px 0 0", fontSize: "13px", opacity: 0.95 }}>
+                {selectedTheme.subtitle}
+              </p>
+              <p style={{ margin: "2px 0 0", fontSize: "12px", opacity: 0.9 }}>
+                {selectedTheme.address}
               </p>
             </div>
           </div>
@@ -316,13 +380,13 @@ export default function TailorAppPage() {
           }}
         >
           <label style={{ display: "block", fontWeight: "bold", marginBottom: "6px" }}>
-            نام یا فون نمبر سے کسٹمر تلاش کریں
+            نام، موبائل نمبر یا بکنگ نمبر سے تلاش کریں
           </label>
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="مثلاً کامران یا 03005551234..."
+            placeholder="مثلاً 14056، سلیم یا 03005324484..."
             style={{
               width: "100%",
               padding: "10px 12px",
@@ -343,7 +407,7 @@ export default function TailorAppPage() {
           }}
         >
           <h2 style={{ marginTop: 0, fontSize: "17px" }}>
-            پرانے بل / رجسٹر کی تصویر سے ریکارڈ (پہلے چیک/ایڈٹ، پھر سیو)
+            پرانے بل / رجسٹر کی تصویر سے ریکارڈ (چیک / ایڈٹ کر کے سیو کریں)
           </h2>
           <input
             type="file"
@@ -378,7 +442,7 @@ export default function TailorAppPage() {
                   {rawExtractedText}
                 </p>
                 <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
-                  تصویر سامنے رکھ کر نیچے دیے گئے فارم میں نام، نمبر، گز اور ناپ کے خانے درست کریں اور محفوظ کر لیں۔
+                  تصویر سامنے رکھ کر نیچے دیے گئے خانوں میں تفصیل درست کریں اور محفوظ کر لیں۔
                 </p>
               </div>
             </div>
@@ -401,44 +465,62 @@ export default function TailorAppPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
               gap: "10px",
             }}
           >
             <input
-              placeholder="کسٹمر کا نام"
+              placeholder="بکنگ نمبر (مثلاً 14056)"
+              value={form.bookingNo}
+              onChange={(e) => handleFieldChange("bookingNo", e.target.value)}
+              style={inputStyle}
+            />
+            <input
+              placeholder="تاریخ"
+              value={form.date}
+              onChange={(e) => handleFieldChange("date", e.target.value)}
+              style={inputStyle}
+            />
+            <input
+              placeholder="نام"
               value={form.name}
               onChange={(e) => handleFieldChange("name", e.target.value)}
               style={inputStyle}
             />
             <input
-              placeholder="فون / واٹس ایپ نمبر"
+              placeholder="موبائل نمبر"
               value={form.phone}
               onChange={(e) => handleFieldChange("phone", e.target.value)}
               style={inputStyle}
             />
             <input
-              placeholder="کپڑا / گز (مثلاً 4 گز)"
+              placeholder="گز / کپڑا (مثلاً 4 گز)"
               value={form.gaj}
               onChange={(e) => handleFieldChange("gaj", e.target.value)}
               style={inputStyle}
             />
             <input
-              placeholder="لمبائی"
-              value={form.length}
-              onChange={(e) => handleFieldChange("length", e.target.value)}
-              style={inputStyle}
-            />
-            <input
-              placeholder="تیرا"
-              value={form.shoulder}
-              onChange={(e) => handleFieldChange("shoulder", e.target.value)}
+              placeholder="لمبائی قمیض"
+              value={form.qameezLength}
+              onChange={(e) => handleFieldChange("qameezLength", e.target.value)}
               style={inputStyle}
             />
             <input
               placeholder="بازو"
               value={form.sleeve}
               onChange={(e) => handleFieldChange("sleeve", e.target.value)}
+              style={inputStyle}
+            />
+            <input
+              placeholder="تیرہ"
+              value={form.shoulder}
+              onChange={(e) => handleFieldChange("shoulder", e.target.value)}
+              style={inputStyle}
+            />
+            <input
+              placeholder="گلا"
+              value={form.collarOrNeck}
+              onChange={(e) => handleFieldChange("collarOrNeck", e.target.value)}
               style={inputStyle}
             />
             <input
@@ -454,15 +536,27 @@ export default function TailorAppPage() {
               style={inputStyle}
             />
             <input
+              placeholder="کندھا"
+              value={form.kandha}
+              onChange={(e) => handleFieldChange("kandha", e.target.value)}
+              style={inputStyle}
+            />
+            <input
               placeholder="گھیرا"
               value={form.damans}
               onChange={(e) => handleFieldChange("damans", e.target.value)}
               style={inputStyle}
             />
             <input
-              placeholder="شلوار"
-              value={form.shalwar}
-              onChange={(e) => handleFieldChange("shalwar", e.target.value)}
+              placeholder="شلوار لمبائی"
+              value={form.shalwarLength}
+              onChange={(e) => handleFieldChange("shalwarLength", e.target.value)}
+              style={inputStyle}
+            />
+            <input
+              placeholder="شلوار گھیرا"
+              value={form.shalwarDamans}
+              onChange={(e) => handleFieldChange("shalwarDamans", e.target.value)}
               style={inputStyle}
             />
             <input
@@ -472,19 +566,37 @@ export default function TailorAppPage() {
               style={inputStyle}
             />
             <input
-              placeholder="بین / کالر"
-              value={form.collarOrBan}
-              onChange={(e) => handleFieldChange("collarOrBan", e.target.value)}
+              placeholder="کف چوڑائی"
+              value={form.cuffWidth}
+              onChange={(e) => handleFieldChange("cuffWidth", e.target.value)}
               style={inputStyle}
             />
             <input
-              placeholder="کف"
-              value={form.cuff}
-              onChange={(e) => handleFieldChange("cuff", e.target.value)}
+              placeholder="پٹی چوڑائی"
+              value={form.pattiWidth}
+              onChange={(e) => handleFieldChange("pattiWidth", e.target.value)}
               style={inputStyle}
             />
             <input
-              placeholder="ڈیزائن / اضافی نوٹ"
+              placeholder="سامنے پاکٹ"
+              value={form.frontPocket}
+              onChange={(e) => handleFieldChange("frontPocket", e.target.value)}
+              style={inputStyle}
+            />
+            <input
+              placeholder="سائیڈ پاکٹ"
+              value={form.sidePocket}
+              onChange={(e) => handleFieldChange("sidePocket", e.target.value)}
+              style={inputStyle}
+            />
+            <input
+              placeholder="شلوار پاکٹ"
+              value={form.shalwarPocket}
+              onChange={(e) => handleFieldChange("shalwarPocket", e.target.value)}
+              style={inputStyle}
+            />
+            <input
+              placeholder="اضافی نوٹ"
               value={form.notes}
               onChange={(e) => handleFieldChange("notes", e.target.value)}
               style={inputStyle}
@@ -552,7 +664,8 @@ export default function TailorAppPage() {
                   <strong style={{ fontSize: "16px" }}>{rec.name || "بغیر نام"}</strong>{" "}
                   <span style={{ color: "#475569" }}>({rec.phone || "نمبر موجود نہیں"})</span>
                   <div style={{ fontSize: "12px", color: "#64748b" }}>
-                    گز: {rec.gaj || "-"} • {rec.updatedAt}
+                    بکنگ: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • گز: {rec.gaj || "-"} •{" "}
+                    {rec.updatedAt}
                   </div>
                 </div>
 
@@ -593,14 +706,18 @@ export default function TailorAppPage() {
                   marginTop: "10px",
                   fontSize: "13px",
                   color: "#1e293b",
-                  lineHeight: 1.7,
+                  lineHeight: 1.75,
                 }}
               >
-                لمبائی: <b>{rec.length || "-"}</b> | تیرا: <b>{rec.shoulder || "-"}</b> | بازو:{" "}
-                <b>{rec.sleeve || "-"}</b> | چھاتی: <b>{rec.chest || "-"}</b> | کمر:{" "}
-                <b>{rec.waist || "-"}</b> | گھیرا: <b>{rec.damans || "-"}</b> | شلوار:{" "}
-                <b>{rec.shalwar || "-"}</b> | پائنچہ: <b>{rec.pancha || "-"}</b> | بین/کالر:{" "}
-                <b>{rec.collarOrBan || "-"}</b> | کف: <b>{rec.cuff || "-"}</b>
+                لمبائی قمیض: <b>{rec.qameezLength || "-"}</b> | بازو: <b>{rec.sleeve || "-"}</b> |
+                تیرہ: <b>{rec.shoulder || "-"}</b> | گلا: <b>{rec.collarOrNeck || "-"}</b> |
+                چھاتی: <b>{rec.chest || "-"}</b> | کمر: <b>{rec.waist || "-"}</b> | کندھا:{" "}
+                <b>{rec.kandha || "-"}</b> | گھیرا: <b>{rec.damans || "-"}</b> | شلوار لمبائی:{" "}
+                <b>{rec.shalwarLength || "-"}</b> | شلوار گھیرا: <b>{rec.shalwarDamans || "-"}</b> |
+                پائنچہ: <b>{rec.pancha || "-"}</b> | کف چوڑائی: <b>{rec.cuffWidth || "-"}</b> |
+                پٹی چوڑائی: <b>{rec.pattiWidth || "-"}</b> | سامنے پاکٹ:{" "}
+                <b>{rec.frontPocket || "-"}</b> | سائیڈ پاکٹ: <b>{rec.sidePocket || "-"}</b> |
+                شلوار پاکٹ: <b>{rec.shalwarPocket || "-"}</b>
                 {rec.notes ? ` | نوٹ: ${rec.notes}` : ""}
               </div>
             </div>
