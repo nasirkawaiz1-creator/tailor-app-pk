@@ -51,7 +51,7 @@ const SHOP_INFO = {
   shopName: "ZAFAR TAILOR EXCLUSIVE FABRICS",
   subtitle: "by Saleem Akhtar • 0300-5324484",
   address: "Near Viqar-Un-Nisa College, Tipu Road, Rawalpindi",
-  ownerImage: "/images/tailor-friend.jpg",
+  ownerImage: "/images/zafar-logo.jpg",
 };
 
 const SHOP_THEMES: ShopTheme[] = [
