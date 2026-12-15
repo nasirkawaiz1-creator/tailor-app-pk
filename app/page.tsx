@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useState } from "react";
 const APP_PASSCODE = "1234"; // یہاں اپنا مطلوبہ پاسورڈ لکھیں
 const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_v1";
 const RECORDS_STORAGE_KEY = "zafar_tailor_records_v1";
+const WINDOW_BACKUP_PREFIX = "ZAFAR_TAILOR_RECORDS_BACKUP:";
+const SHOP_BG_IMAGE = "/images/shop-bg.jpg"; // دکان کی تصویر یہاں رکھیں
 
 type TailorRecord = {
   id: string;
@@ -177,6 +179,44 @@ const FORM_FIELDS: Array<{
   { key: "notes", label: "اضافی نوٹ", hint: "ڈیزائن یا خاص ہدایت" },
 ];
 
+function persistRecordsEverywhere(list: TailorRecord[]) {
+  const serialized = JSON.stringify(list);
+  try {
+    window.localStorage.setItem(RECORDS_STORAGE_KEY, serialized);
+  } catch {
+    // نظر انداز کریں
+  }
+  try {
+    window.name = `${WINDOW_BACKUP_PREFIX}${serialized}`;
+  } catch {
+    // نظر انداز کریں
+  }
+}
+
+function readPersistedRecords(): TailorRecord[] | null {
+  try {
+    const rawLocal = window.localStorage.getItem(RECORDS_STORAGE_KEY);
+    if (rawLocal) {
+      const parsed = JSON.parse(rawLocal);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // نظر انداز کریں
+  }
+
+  try {
+    if (typeof window.name === "string" && window.name.startsWith(WINDOW_BACKUP_PREFIX)) {
+      const rawName = window.name.slice(WINDOW_BACKUP_PREFIX.length);
+      const parsed = JSON.parse(rawName);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // نظر انداز کریں
+  }
+
+  return null;
+}
+
 export default function TailorAppPage() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [passcodeInput, setPasscodeInput] = useState("");
@@ -195,27 +235,22 @@ export default function TailorAppPage() {
       if (window.localStorage.getItem(AUTH_STORAGE_KEY) === "1") {
         setIsUnlocked(true);
       }
-      const savedRaw = window.localStorage.getItem(RECORDS_STORAGE_KEY);
-      if (savedRaw) {
-        const parsed = JSON.parse(savedRaw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setRecords(parsed);
-        }
-      }
     } catch {
-      // اسٹوریج دستیاب نہ ہو تو ڈیفالٹ ڈیٹا رہے گا
-    } finally {
-      setRecordsLoaded(true);
+      // نظر انداز کریں
     }
+
+    const loaded = readPersistedRecords();
+    if (loaded && loaded.length > 0) {
+      setRecords(loaded);
+    } else {
+      persistRecordsEverywhere(INITIAL_RECORDS);
+    }
+    setRecordsLoaded(true);
   }, []);
 
   useEffect(() => {
     if (!recordsLoaded) return;
-    try {
-      window.localStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
-    } catch {
-      // اسٹوریج بھر جانے یا بند ہونے کی صورت میں نظر انداز کریں
-    }
+    persistRecordsEverywhere(records);
   }, [records, recordsLoaded]);
 
   const handleUnlock = (e: React.FormEvent) => {
@@ -267,26 +302,27 @@ export default function TailorAppPage() {
       return;
     }
 
+    let nextList: TailorRecord[];
     if (editingId) {
-      setRecords((prev) =>
-        prev.map((item) =>
-          item.id === editingId
-            ? { ...form, id: editingId, updatedAt: "ابھی اپڈیٹ ہوا" }
-            : item
-        )
+      nextList = records.map((item) =>
+        item.id === editingId
+          ? { ...form, id: editingId, updatedAt: "ابھی اپڈیٹ ہوا" }
+          : item
       );
       setEditingId(null);
-      setStatusMessage("کسٹمر کا ناپ اور ریکارڈ اپڈیٹ ہو کر محفوظ ہو گیا ہے۔");
+      setStatusMessage("کسٹمر کا ناپ اور ریکارڈ محفوظ ہو گیا ہے۔ یہ آپ کے ڈیلیٹ کرنے تک ختم نہیں ہوگا۔");
     } else {
       const newRecord: TailorRecord = {
         ...form,
         id: String(Date.now()),
         updatedAt: "ابھی محفوظ ہوا",
       };
-      setRecords((prev) => [newRecord, ...prev]);
-      setStatusMessage("نیا کسٹمر ریکارڈ محفوظ ہو گیا ہے۔ پیج ریفریش کرنے پر بھی باقی رہے گا۔");
+      nextList = [newRecord, ...records];
+      setStatusMessage("نیا کسٹمر ریکارڈ محفوظ ہو گیا ہے۔ ریفریش کرنے سے یہ ختم نہیں ہوگا۔");
     }
 
+    setRecords(nextList);
+    persistRecordsEverywhere(nextList);
     setForm(emptyForm);
   };
 
@@ -317,6 +353,21 @@ export default function TailorAppPage() {
       notes: rec.notes,
     });
     setStatusMessage(`${rec.name || rec.bookingNo || rec.phone} کا ریکارڈ ایڈٹ کے لیے کھل گیا ہے۔`);
+  };
+
+  const handleDeleteRecord = (rec: TailorRecord) => {
+    const title = rec.name || rec.bookingNo || rec.phone || "یہ ریکارڈ";
+    const confirmed = window.confirm(`کیا آپ واقعی "${title}" کا ریکارڈ مستقل ڈیلیٹ کرنا چاہتے ہیں؟`);
+    if (!confirmed) return;
+
+    const nextList = records.filter((item) => item.id !== rec.id);
+    setRecords(nextList);
+    persistRecordsEverywhere(nextList);
+    if (editingId === rec.id) {
+      setEditingId(null);
+      setForm(emptyForm);
+    }
+    setStatusMessage(`"${title}" کا ریکارڈ ڈیلیٹ کر دیا گیا ہے۔`);
   };
 
   const shareOnWhatsApp = (rec: TailorRecord) => {
@@ -354,8 +405,13 @@ export default function TailorAppPage() {
     return (
       <div
         style={{
+          position: "relative",
           minHeight: "100vh",
-          backgroundColor: "#ecfdf5",
+          backgroundColor: "#064e3b",
+          backgroundImage: `url("${SHOP_BG_IMAGE}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -363,15 +419,25 @@ export default function TailorAppPage() {
           fontFamily: "'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, sans-serif",
         }}
       >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: "rgba(6, 78, 59, 0.52)",
+          }}
+        />
+
         <form
           onSubmit={handleUnlock}
           style={{
+            position: "relative",
+            zIndex: 1,
             width: "100%",
             maxWidth: "380px",
-            backgroundColor: "#ffffff",
+            backgroundColor: "rgba(255, 255, 255, 0.96)",
             borderRadius: "14px",
             padding: "24px",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
+            boxShadow: "0 12px 30px rgba(0,0,0,0.25)",
             borderTop: "5px solid #047857",
           }}
         >
@@ -451,7 +517,6 @@ export default function TailorAppPage() {
       }}
     >
       <div style={{ maxWidth: "980px", margin: "0 auto" }}>
-        {/* ہیڈر */}
         <div
           style={{
             backgroundColor: selectedTheme.primaryColor,
@@ -544,7 +609,6 @@ export default function TailorAppPage() {
           </div>
         </div>
 
-        {/* اردو ورک اسپیس */}
         <div dir="rtl">
           {statusMessage && (
             <div
@@ -561,7 +625,6 @@ export default function TailorAppPage() {
             </div>
           )}
 
-          {/* سرچ بار */}
           <div
             style={{
               backgroundColor: "#ffffff",
@@ -594,7 +657,6 @@ export default function TailorAppPage() {
             />
           </div>
 
-          {/* ناپ فارم */}
           <form
             onSubmit={handleSaveRecord}
             style={{
@@ -687,7 +749,6 @@ export default function TailorAppPage() {
             </div>
           </form>
 
-          {/* ریکارڈ لسٹ */}
           <div style={{ display: "grid", gap: "12px" }}>
             {filteredRecords.map((rec) => (
               <div
@@ -716,7 +777,7 @@ export default function TailorAppPage() {
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: "8px" }}>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                     <button
                       type="button"
                       onClick={() => handleEditRecord(rec)}
@@ -744,6 +805,21 @@ export default function TailorAppPage() {
                       }}
                     >
                       واٹس ایپ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteRecord(rec)}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: "8px",
+                        border: "none",
+                        backgroundColor: "#dc2626",
+                        color: "#ffffff",
+                        cursor: "pointer",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      ڈیلیٹ کریں
                     </button>
                   </div>
                 </div>
