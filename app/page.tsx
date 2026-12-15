@@ -1,6 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+
+const APP_PASSCODE = "1234"; // یہاں اپنا مطلوبہ پن یا پاسورڈ بدل لیں
+const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_v1";
 
 type TailorRecord = {
   id: string;
@@ -150,6 +153,10 @@ const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
 };
 
 export default function TailorAppPage() {
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [passcodeInput, setPasscodeInput] = useState("");
+  const [passcodeError, setPasscodeError] = useState("");
+
   const [selectedTheme, setSelectedTheme] = useState<ShopTheme>(SHOP_THEMES[0]);
   const [records, setRecords] = useState<TailorRecord[]>(INITIAL_RECORDS);
   const [search, setSearch] = useState("");
@@ -159,6 +166,43 @@ export default function TailorAppPage() {
   const [billPreviewUrl, setBillPreviewUrl] = useState<string>("");
   const [rawExtractedText, setRawExtractedText] = useState<string>("");
   const [statusMessage, setStatusMessage] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(AUTH_STORAGE_KEY) === "1") {
+        setIsUnlocked(true);
+      }
+    } catch {
+      // اسٹوریج دستیاب نہ ہو تو لاک اسکرین ہی رہے گی
+    }
+  }, []);
+
+  const handleUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passcodeInput.trim() === APP_PASSCODE) {
+      setIsUnlocked(true);
+      setPasscodeError("");
+      setPasscodeInput("");
+      try {
+        window.localStorage.setItem(AUTH_STORAGE_KEY, "1");
+      } catch {
+        // نظر انداز کریں
+      }
+    } else {
+      setPasscodeError("غلط پاسورڈ/پن۔ دوبارہ کوشش کریں۔");
+    }
+  };
+
+  const handleLock = () => {
+    setIsUnlocked(false);
+    setPasscodeInput("");
+    setPasscodeError("");
+    try {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // نظر انداز کریں
+    }
+  };
 
   const filteredRecords = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -281,6 +325,83 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
+  if (!isUnlocked) {
+    return (
+      <div
+        dir="rtl"
+        style={{
+          minHeight: "100vh",
+          backgroundColor: "#ecfdf5",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "16px",
+          fontFamily: "sans-serif",
+        }}
+      >
+        <form
+          onSubmit={handleUnlock}
+          style={{
+            width: "100%",
+            maxWidth: "380px",
+            backgroundColor: "#ffffff",
+            borderRadius: "14px",
+            padding: "24px",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
+            borderTop: "5px solid #047857",
+          }}
+        >
+          <h1 style={{ margin: "0 0 6px", fontSize: "20px", color: "#064e3b" }}>
+            {SHOP_INFO.shopName}
+          </h1>
+          <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#475569" }}>
+            ریکارڈ کھولنے کے لیے پاسورڈ / پن درج کریں
+          </p>
+
+          <input
+            type="password"
+            value={passcodeInput}
+            onChange={(e) => setPasscodeInput(e.target.value)}
+            placeholder="پاسورڈ لکھیں"
+            autoFocus
+            style={{
+              width: "100%",
+              padding: "11px 12px",
+              borderRadius: "8px",
+              border: "1px solid #cbd5e1",
+              fontSize: "15px",
+              boxSizing: "border-box",
+              marginBottom: "10px",
+            }}
+          />
+
+          {passcodeError && (
+            <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#dc2626" }}>
+              {passcodeError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            style={{
+              width: "100%",
+              padding: "11px 16px",
+              borderRadius: "8px",
+              border: "none",
+              backgroundColor: "#047857",
+              color: "#ffffff",
+              fontSize: "15px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            ان لاک کریں
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div
       dir="rtl"
@@ -330,7 +451,7 @@ export default function TailorAppPage() {
             </div>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
             {SHOP_THEMES.map((theme) => (
               <button
                 key={theme.id}
@@ -353,6 +474,23 @@ export default function TailorAppPage() {
                 {theme.label}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={handleLock}
+              style={{
+                padding: "6px 12px",
+                borderRadius: "999px",
+                border: "1px solid #ffffff",
+                backgroundColor: "rgba(0,0,0,0.22)",
+                color: "#ffffff",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "bold",
+              }}
+            >
+              لاک کریں
+            </button>
           </div>
         </div>
 
