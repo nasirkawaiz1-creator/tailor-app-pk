@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_v1";
 const RECORDS_STORAGE_KEY = "zafar_tailor_records_v1";
@@ -122,7 +122,6 @@ const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
   notes: "",
 };
 
-// ظفر ٹیلر پرچی کے مطابق ترتیب وار فیلڈز
 const FORM_FIELDS: Array<{
   key: keyof Omit<TailorRecord, "id" | "updatedAt">;
   label: string;
@@ -153,7 +152,6 @@ const FORM_FIELDS: Array<{
   { key: "notes", label: "اضافی نوٹ", hint: "ڈیزائن یا خاص ہدایت" },
 ];
 
-// کارڈ میں نیچے سٹیپ بائی سٹیپ (1, 2, 3, 4...) اور پرچی کی ترتیب کے مطابق ناپ کی فہرست
 const MEASUREMENT_STEPS: Array<{
   key: keyof Omit<TailorRecord, "id" | "updatedAt">;
   label: string;
@@ -236,6 +234,7 @@ export default function TailorAppPage() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
+  const formRef = useRef<HTMLFormElement | null>(null);
 
   const loadFromServer = async () => {
     try {
@@ -399,6 +398,7 @@ export default function TailorAppPage() {
       notes: rec.notes,
     });
     setStatusMessage(`${rec.name || rec.bookingNo || rec.phone} کا ریکارڈ ایڈٹ کے لیے کھل گیا ہے۔`);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleDeleteRecord = (rec: TailorRecord) => {
@@ -704,8 +704,8 @@ export default function TailorAppPage() {
             />
           </div>
 
-          {/* سیو کرنے سے پہلے: نام کے ساتھ آگے لکیر اور سٹیپ بائی سٹیپ فارم */}
           <form
+            ref={formRef}
             onSubmit={handleSaveRecord}
             style={{
               backgroundColor: "#ffffff",
@@ -813,7 +813,6 @@ export default function TailorAppPage() {
             </div>
           </form>
 
-          {/* سیو ہونے کے بعد: نام کے ساتھ آگے لکیر اور نیچے سٹیپ بائی سٹیپ کارڈ */}
           <div style={{ display: "grid", gap: "12px" }}>
             {filteredRecords.map((rec) => (
               <div
