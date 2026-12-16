@@ -2,10 +2,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const AUTH_STORAGE_KEY = "zafar_tailor_unlocked_v1";
-const RECORDS_STORAGE_KEY = "zafar_tailor_records_v1";
-const WINDOW_BACKUP_PREFIX = "ZAFAR_TAILOR_RECORDS_BACKUP:";
-const SHOP_BG_IMAGE = "/images/shop-bg.jpg"; // دکان کی تصویر یہاں رکھیں
+const AUTH_STORAGE_KEY = "tailor_app_unlocked_v1";
+const RECORDS_STORAGE_KEY = "tailor_app_records_v1";
+const WINDOW_BACKUP_PREFIX = "TAILOR_APP_RECORDS_BACKUP:";
 
 type KhataEntry = {
   date: string;
@@ -47,15 +46,11 @@ type TailorRecord = {
   updatedAt: string;
 };
 
-type ShopTheme = {
+type AppTheme = {
   id: string;
   label: string;
-  shopName: string;
-  subtitle: string;
-  address: string;
   primaryColor: string;
   softBg: string;
-  ownerImage: string;
 };
 
 type SpeechRecognitionInstance = {
@@ -72,53 +67,30 @@ type SpeechRecognitionInstance = {
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
 
-const SHOP_INFO = {
-  shopName: "ZAFAR TAILOR EXCLUSIVE FABRICS",
-  subtitle: "by Saleem Akhtar • 0300-5324484",
-  address: "Near Viqar-Un-Nisa College, Tipu Road, Rawalpindi",
-  ownerImage: "/images/zafar-logo.jpg",
-};
-
-const SHOP_THEMES: ShopTheme[] = [
+const APP_THEMES: AppTheme[] = [
   {
     id: "emerald-green",
     label: "سبز تھیم",
-    shopName: SHOP_INFO.shopName,
-    subtitle: SHOP_INFO.subtitle,
-    address: SHOP_INFO.address,
     primaryColor: "#047857",
     softBg: "#ecfdf5",
-    ownerImage: SHOP_INFO.ownerImage,
   },
   {
     id: "royal-blue",
     label: "نیلا تھیم",
-    shopName: SHOP_INFO.shopName,
-    subtitle: SHOP_INFO.subtitle,
-    address: SHOP_INFO.address,
     primaryColor: "#1d4ed8",
     softBg: "#eff6ff",
-    ownerImage: SHOP_INFO.ownerImage,
   },
   {
     id: "maroon-classic",
     label: "میرون تھیم",
-    shopName: SHOP_INFO.shopName,
-    subtitle: SHOP_INFO.subtitle,
-    address: SHOP_INFO.address,
     primaryColor: "#991b1b",
     softBg: "#fef2f2",
-    ownerImage: SHOP_INFO.ownerImage,
   },
   {
     id: "amber-gold",
     label: "سنہری بھورا تھیم",
-    shopName: SHOP_INFO.shopName,
-    subtitle: SHOP_INFO.subtitle,
-    address: SHOP_INFO.address,
     primaryColor: "#b45309",
     softBg: "#fffbeb",
-    ownerImage: SHOP_INFO.ownerImage,
   },
 ];
 
@@ -210,7 +182,7 @@ const MEASUREMENT_STEPS: Array<{
   { key: "notes", label: "نوٹ" },
 ];
 
-const MIGRATED_KEY = "zafar_tailor_records_migrated_v1";
+const MIGRATED_KEY = "tailor_app_records_migrated_v1";
 
 function parseAmountNumber(raw?: string): number {
   if (!raw) return 0;
@@ -286,7 +258,7 @@ export default function TailorAppPage() {
   const [passcodeInput, setPasscodeInput] = useState("");
   const [passcodeError, setPasscodeError] = useState("");
 
-  const [selectedTheme, setSelectedTheme] = useState<ShopTheme>(SHOP_THEMES[0]);
+  const [selectedTheme, setSelectedTheme] = useState<AppTheme>(APP_THEMES[0]);
   const [activeTab, setActiveTab] = useState<"records" | "khata">("records");
   const [records, setRecords] = useState<TailorRecord[]>([]);
   const [search, setSearch] = useState("");
@@ -710,7 +682,6 @@ export default function TailorAppPage() {
     setStatusMessage(`"${title}" کا ریکارڈ ڈیلیٹ کر دیا گیا ہے۔`);
   };
 
-  // کسٹمر کو آرڈر ریسیو ڈیٹ، ڈیلیوری ڈیٹ، ٹوٹل بل، ایڈوانس/ریسیو اور بقایا بیلنس کی رسید (ناپ کے بغیر)
   const buildCustomerBookingReceipt = (rec: TailorRecord) => {
     const orderReceivedDate = rec.date || getTodayFormatted();
     const deliveryDate = rec.customerReceiveDate || "-";
@@ -719,10 +690,7 @@ export default function TailorAppPage() {
     const pendingBalance = rec.balanceAmount || "0";
 
     return [
-      "*ظفر ٹیلر — آرڈر و پیمنٹ رسید*",
-      `*${selectedTheme.shopName}*`,
-      `${selectedTheme.subtitle}`,
-      `${selectedTheme.address}`,
+      "*آرڈر و پیمنٹ رسید*",
       `کسٹمر: ${rec.name || "-"}`,
       rec.bookingNo ? `بکنگ / سوٹ نمبر: ${rec.bookingNo}` : "",
       rec.gaj ? `سوٹ: ${rec.gaj}` : "",
@@ -737,13 +705,9 @@ export default function TailorAppPage() {
       .join("\n");
   };
 
-  // کسی مخصوص نمبر پر مکمل ناپ اور پرچی کا میسج
   const buildFullMeasurementMessage = (rec: TailorRecord) => {
     return [
-      "*ظفر ٹیلر — ناپ و آرڈر تفصیل*",
-      `*${selectedTheme.shopName}*`,
-      `${selectedTheme.subtitle}`,
-      `${selectedTheme.address}`,
+      "*ناپ و آرڈر تفصیل*",
       rec.bookingNo ? `بکنگ نمبر ──── ${rec.bookingNo}` : "",
       rec.date ? `آرڈر ریسیو ڈیٹ ──── ${rec.date}` : "",
       rec.customerReceiveDate ? `ڈیلیوری ڈیٹ ──── ${rec.customerReceiveDate}` : "",
@@ -765,14 +729,13 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
-  // پرنٹ رسید
   const printReceipt = (rec: TailorRecord) => {
     const receiptHtml = `
       <!DOCTYPE html>
       <html lang="ur" dir="rtl">
       <head>
         <meta charset="UTF-8" />
-        <title>Receipt - ${rec.bookingNo || rec.name || "Zafar Tailor"}</title>
+        <title>Receipt - ${rec.bookingNo || rec.name || "Order"}</title>
         <style>
           @page { size: auto; margin: 10mm; }
           body {
@@ -820,17 +783,6 @@ export default function TailorAppPage() {
             grid-template-columns: 1fr 1fr;
             gap: 12px;
           }
-          .brand-box {
-            border: 2px solid #000;
-            background: #000;
-            color: #fff;
-            text-align: center;
-            padding: 8px;
-            border-radius: 6px;
-            font-weight: bold;
-            font-size: 18px;
-            margin-bottom: 10px;
-          }
           .khata-box {
             margin-top: 10px;
             border-top: 2px solid #000;
@@ -852,7 +804,6 @@ export default function TailorAppPage() {
 
           <div class="body-grid">
             <div>
-              <div class="brand-box">ظفر ٹیلر</div>
               <div class="field-line"><span class="label">سوٹ</span><span class="line-val">${rec.gaj || ""}</span></div>
               <div class="field-line"><span class="label">ڈیلیوری ڈیٹ</span><span class="line-val">${rec.customerReceiveDate || ""}</span></div>
               <div class="field-line"><span class="label">کندھا</span><span class="line-val">${rec.kandha || ""}</span></div>
@@ -907,13 +858,8 @@ export default function TailorAppPage() {
     return (
       <div
         style={{
-          position: "relative",
           minHeight: "100vh",
-          backgroundColor: "#064e3b",
-          backgroundImage: `url("${SHOP_BG_IMAGE}")`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
+          backgroundColor: "#cbd5e1",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -921,90 +867,71 @@ export default function TailorAppPage() {
           fontFamily: "'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, sans-serif",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundColor: "rgba(6, 78, 59, 0.52)",
-          }}
-        />
-
         <form
           onSubmit={handleUnlock}
+          dir="rtl"
           style={{
-            position: "relative",
-            zIndex: 1,
             width: "100%",
             maxWidth: "380px",
-            backgroundColor: "rgba(255, 255, 255, 0.96)",
+            backgroundColor: "#ffffff",
             borderRadius: "14px",
             padding: "24px",
-            boxShadow: "0 12px 30px rgba(0,0,0,0.25)",
+            boxShadow: "0 12px 30px rgba(0,0,0,0.18)",
             borderTop: "5px solid #047857",
           }}
         >
-          <div dir="ltr" style={{ textAlign: "left", marginBottom: "14px" }}>
-            <h1 style={{ margin: "0 0 4px", fontSize: "19px", color: "#064e3b" }}>
-              {SHOP_INFO.shopName}
-            </h1>
-            <p style={{ margin: "0 0 2px", fontSize: "12px", color: "#475569" }}>
-              {SHOP_INFO.subtitle}
+          <h1 style={{ margin: "0 0 14px", fontSize: "20px", fontWeight: 900, color: "#0f172a" }}>
+            ناپ و کھاتہ رجسٹر
+          </h1>
+
+          <label
+            htmlFor="app-passcode"
+            style={{ display: "block", fontSize: "14px", fontWeight: 900, marginBottom: "6px" }}
+          >
+            پاسورڈ درج کریں
+          </label>
+          <input
+            id="app-passcode"
+            name="appPasscode"
+            type="password"
+            value={passcodeInput}
+            onChange={(e) => setPasscodeInput(e.target.value)}
+            placeholder="پاسورڈ لکھیں"
+            autoFocus
+            style={{
+              width: "100%",
+              padding: "11px 12px",
+              borderRadius: "8px",
+              border: "1px solid #cbd5e1",
+              fontSize: "16px",
+              fontWeight: 700,
+              boxSizing: "border-box",
+              marginBottom: "10px",
+            }}
+          />
+
+          {passcodeError && (
+            <p style={{ margin: "0 0 10px", fontSize: "14px", fontWeight: 700, color: "#dc2626" }}>
+              {passcodeError}
             </p>
-            <p style={{ margin: 0, fontSize: "11px", color: "#64748b" }}>
-              {SHOP_INFO.address}
-            </p>
-          </div>
+          )}
 
-          <div dir="rtl">
-            <label
-              htmlFor="app-passcode"
-              style={{ display: "block", fontSize: "14px", fontWeight: 900, marginBottom: "6px" }}
-            >
-              پاسورڈ درج کریں
-            </label>
-            <input
-              id="app-passcode"
-              name="appPasscode"
-              type="password"
-              value={passcodeInput}
-              onChange={(e) => setPasscodeInput(e.target.value)}
-              placeholder="پاسورڈ لکھیں"
-              autoFocus
-              style={{
-                width: "100%",
-                padding: "11px 12px",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                fontSize: "16px",
-                fontWeight: 700,
-                boxSizing: "border-box",
-                marginBottom: "10px",
-              }}
-            />
-
-            {passcodeError && (
-              <p style={{ margin: "0 0 10px", fontSize: "14px", fontWeight: 700, color: "#dc2626" }}>
-                {passcodeError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              style={{
-                width: "100%",
-                padding: "12px 16px",
-                borderRadius: "8px",
-                border: "none",
-                backgroundColor: "#047857",
-                color: "#ffffff",
-                fontSize: "16px",
-                fontWeight: 900,
-                cursor: "pointer",
-              }}
-            >
-              ان لاک کریں
-            </button>
-          </div>
+          <button
+            type="submit"
+            style={{
+              width: "100%",
+              padding: "12px 16px",
+              borderRadius: "8px",
+              border: "none",
+              backgroundColor: "#047857",
+              color: "#ffffff",
+              fontSize: "16px",
+              fontWeight: 900,
+              cursor: "pointer",
+            }}
+          >
+            ان لاک کریں
+          </button>
         </form>
       </div>
     );
@@ -1021,6 +948,7 @@ export default function TailorAppPage() {
     >
       <div style={{ maxWidth: "980px", margin: "0 auto" }}>
         <div
+          dir="rtl"
           style={{
             backgroundColor: selectedTheme.primaryColor,
             color: "#ffffff",
@@ -1034,44 +962,11 @@ export default function TailorAppPage() {
             marginBottom: "16px",
           }}
         >
-          <div
-            dir="ltr"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              textAlign: "left",
-            }}
-          >
-            <img
-              src={selectedTheme.ownerImage}
-              alt={selectedTheme.shopName}
-              style={{
-                width: "64px",
-                height: "64px",
-                borderRadius: "50%",
-                objectFit: "cover",
-                border: "2px solid #ffffff",
-                backgroundColor: "#ffffff",
-              }}
-            />
-            <div>
-              <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 900 }}>
-                {selectedTheme.shopName}
-              </h1>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", fontWeight: 700, opacity: 0.95 }}>
-                {selectedTheme.subtitle}
-              </p>
-              <p style={{ margin: "2px 0 0", fontSize: "12px", opacity: 0.9 }}>
-                {selectedTheme.address}
-              </p>
-            </div>
-          </div>
+          <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 900 }}>
+            ناپ و کھاتہ رجسٹر
+          </h1>
 
-          <div
-            dir="rtl"
-            style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}
-          >
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
             <button
               type="button"
               onClick={() => setActiveTab("records")}
@@ -1108,7 +1003,7 @@ export default function TailorAppPage() {
               کھاتہ رجسٹر ({khataRecords.length})
             </button>
 
-            {SHOP_THEMES.map((theme) => (
+            {APP_THEMES.map((theme) => (
               <button
                 key={theme.id}
                 type="button"
@@ -1484,7 +1379,7 @@ export default function TailorAppPage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="مثلاً 14056، سلیم یا 03005324484..."
+                  placeholder="مثلاً 14056، علی یا 0300..."
                   style={{
                     width: "100%",
                     padding: "10px 12px",
