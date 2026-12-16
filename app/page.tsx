@@ -17,14 +17,14 @@ type KhataEntry = {
 type TailorRecord = {
   id: string;
   bookingNo: string;
-  date: string;
-  customerReceiveDate: string; // کسٹمر ریسیو ڈیٹ
+  date: string; // آرڈر ریسیو ڈیٹ
+  customerReceiveDate: string; // ڈیلیوری ڈیٹ
   name: string;
   phone: string;
-  gaj: string; // اب "سوٹ" کے طور پر استعمال ہوگا
-  totalAmount?: string; // کل رقم
-  receivedMoney?: string; // ریسیو منی
-  balanceAmount?: string; // پینڈنگ بیلنس
+  gaj: string; // سوٹ
+  totalAmount?: string; // ٹوٹل بل اماؤنٹ
+  receivedMoney?: string; // ایڈوانس / ریسیو رقم
+  balanceAmount?: string; // بقایا بیلنس
   khataHistory?: KhataEntry[]; // تاریخ وار کھاتہ تفصیل
   qameezLength: string;
   sleeve: string;
@@ -158,14 +158,11 @@ const FORM_FIELDS: Array<{
   hint: string;
 }> = [
   { key: "bookingNo", label: "بکنگ نمبر", hint: "مثلاً 14056" },
-  { key: "date", label: "تاریخ", hint: "مثلاً 15-12-2026" },
+  { key: "date", label: "آرڈر ریسیو ڈیٹ", hint: "مثلاً 16-12-2026" },
   { key: "name", label: "نام", hint: "کسٹمر کا نام" },
   { key: "phone", label: "موبائل نمبر", hint: "0300..." },
-  { key: "customerReceiveDate", label: "کسٹمر ریسیو ڈیٹ", hint: "مثلاً 22-12-2026" },
+  { key: "customerReceiveDate", label: "ڈیلیوری ڈیٹ", hint: "مثلاً 23-12-2026" },
   { key: "gaj", label: "سوٹ", hint: "مثلاً 1 سوٹ / 2 سوٹ" },
-  { key: "totalAmount", label: "کل رقم (ٹوٹل بل)", hint: "مثلاً 10000" },
-  { key: "receivedMoney", label: "ریسیو منی", hint: "مثلاً 9500" },
-  { key: "balanceAmount", label: "بیلنس (پینڈنگ)", hint: "مثلاً 500" },
   { key: "qameezLength", label: "لمبائی قمیض", hint: "انچ" },
   { key: "sleeve", label: "بازو", hint: "انچ" },
   { key: "shoulder", label: "تیرہ", hint: "انچ" },
@@ -184,6 +181,9 @@ const FORM_FIELDS: Array<{
   { key: "frontPocket", label: "سامنے پاکٹ", hint: "تعداد یا تفصیل" },
   { key: "sidePocket", label: "سائیڈ پاکٹ", hint: "تعداد یا تفصیل" },
   { key: "notes", label: "اضافی نوٹ", hint: "ڈیزائن یا خاص ہدایت" },
+  { key: "totalAmount", label: "ٹوٹل بل اماؤنٹ", hint: "مثلاً 10000" },
+  { key: "receivedMoney", label: "ایڈوانس / ریسیو رقم", hint: "مثلاً 6000" },
+  { key: "balanceAmount", label: "بقایا بیلنس", hint: "آٹو حساب یا رقم لکھیں" },
 ];
 
 const MEASUREMENT_STEPS: Array<{
@@ -211,6 +211,13 @@ const MEASUREMENT_STEPS: Array<{
 ];
 
 const MIGRATED_KEY = "zafar_tailor_records_migrated_v1";
+
+function parseAmountNumber(raw?: string): number {
+  if (!raw) return 0;
+  const cleaned = raw.replace(/[^\d.-]/g, "");
+  const num = parseFloat(cleaned);
+  return Number.isNaN(num) ? 0 : num;
+}
 
 async function apiLoadRecords(): Promise<TailorRecord[] | null> {
   const res = await fetch("/api/records", { cache: "no-store" });
@@ -290,7 +297,6 @@ export default function TailorAppPage() {
   const [customTargetPhones, setCustomTargetPhones] = useState<Record<string, string>>({});
   const [listeningField, setListeningField] = useState<string | null>(null);
 
-  // کھاتہ میں نئی پیمنٹ اندراج کے لیے
   const [khataPaymentInputs, setKhataPaymentInputs] = useState<
     Record<string, { date: string; amount: string }>
   >({});
@@ -418,22 +424,47 @@ export default function TailorAppPage() {
     let totalReceived = 0;
     let totalPending = 0;
     for (const r of khataRecords) {
-      const recNum = parseFloat((r.receivedMoney || "0").replace(/[^\d.]/g, "")) || 0;
-      const balNum = parseFloat((r.balanceAmount || "0").replace(/[^\d.]/g, "")) || 0;
-      totalReceived += recNum;
-      totalPending += balNum;
+      totalReceived += parseAmountNumber(r.receivedMoney);
+      totalPending += parseAmountNumber(r.balanceAmount);
     }
     return { totalReceived, totalPending };
   }, [khataRecords]);
+
+  const formAutoCalculation = useMemo(() => {
+    const total = parseAmountNumber(form.totalAmount);
+    const received = parseAmountNumber(form.receivedMoney);
+    const manualBalance = (form.balanceAmount || "").trim();
+
+    if ((form.totalAmount || "").trim() || (form.receivedMoney || "").trim()) {
+      return {
+        calculatedBalance: total - received,
+        hasCalculated: true,
+      };
+    }
+
+    if (manualBalance) {
+      return {
+        calculatedBalance: parseAmountNumber(manualBalance),
+        hasCalculated: true,
+      };
+    }
+
+    return {
+      calculatedBalance: 0,
+      hasCalculated: false,
+    };
+  }, [form.totalAmount, form.receivedMoney, form.balanceAmount]);
 
   const handleFieldChange = (field: keyof typeof emptyForm, value: string) => {
     setForm((prev) => {
       const updated = { ...prev, [field]: value };
       if (field === "totalAmount" || field === "receivedMoney") {
-        const tot = parseFloat((updated.totalAmount || "").replace(/[^\d.]/g, ""));
-        const rec = parseFloat((updated.receivedMoney || "").replace(/[^\d.]/g, ""));
-        if (!Number.isNaN(tot) && !Number.isNaN(rec)) {
-          updated.balanceAmount = String(Math.max(0, tot - rec));
+        const hasTotal = (updated.totalAmount || "").trim().length > 0;
+        const hasReceived = (updated.receivedMoney || "").trim().length > 0;
+        if (hasTotal || hasReceived) {
+          const tot = parseAmountNumber(updated.totalAmount);
+          const rec = parseAmountNumber(updated.receivedMoney);
+          updated.balanceAmount = String(tot - rec);
         }
       }
       return updated;
@@ -509,9 +540,16 @@ export default function TailorAppPage() {
       return;
     }
 
+    const finalBalance =
+      (form.totalAmount || "").trim() || (form.receivedMoney || "").trim()
+        ? String(parseAmountNumber(form.totalAmount) - parseAmountNumber(form.receivedMoney))
+        : form.balanceAmount || "0";
+
     const entryDate = form.date.trim() || getTodayFormatted();
     const hasPaymentInfo =
-      Boolean((form.receivedMoney || "").trim()) || Boolean((form.balanceAmount || "").trim());
+      Boolean((form.receivedMoney || "").trim()) ||
+      Boolean((form.balanceAmount || "").trim()) ||
+      Boolean((form.totalAmount || "").trim());
 
     let nextList: TailorRecord[];
     let saved: TailorRecord;
@@ -524,7 +562,7 @@ export default function TailorAppPage() {
             {
               date: entryDate,
               received: form.receivedMoney || "0",
-              pending: form.balanceAmount || "0",
+              pending: finalBalance,
               note: "ریکارڈ اپڈیٹ",
             },
           ]
@@ -532,6 +570,7 @@ export default function TailorAppPage() {
 
       saved = {
         ...form,
+        balanceAmount: finalBalance,
         id: editingId,
         khataHistory: updatedHistory,
         updatedAt: "ابھی اپڈیٹ ہوا",
@@ -545,7 +584,7 @@ export default function TailorAppPage() {
             {
               date: entryDate,
               received: form.receivedMoney || "0",
-              pending: form.balanceAmount || "0",
+              pending: finalBalance,
               note: "بکنگ پیمنٹ",
             },
           ]
@@ -553,6 +592,7 @@ export default function TailorAppPage() {
 
       saved = {
         ...form,
+        balanceAmount: finalBalance,
         id: String(Date.now()),
         khataHistory: initialHistory,
         updatedAt: "ابھی محفوظ ہوا",
@@ -570,18 +610,18 @@ export default function TailorAppPage() {
 
   const handleAddKhataInstallment = (rec: TailorRecord) => {
     const draft = khataPaymentInputs[rec.id] || { date: getTodayFormatted(), amount: "" };
-    const addNum = parseFloat((draft.amount || "").replace(/[^\d.]/g, ""));
-    if (Number.isNaN(addNum) || addNum <= 0) {
+    const addNum = parseAmountNumber(draft.amount);
+    if (addNum <= 0) {
       setStatusMessage("براہِ کرم جمع ہونے والی رقم درج کریں۔");
       return;
     }
 
     const payDate = draft.date.trim() || getTodayFormatted();
-    const prevReceived = parseFloat((rec.receivedMoney || "0").replace(/[^\d.]/g, "")) || 0;
-    const prevBalance = parseFloat((rec.balanceAmount || "0").replace(/[^\d.]/g, "")) || 0;
+    const prevReceived = parseAmountNumber(rec.receivedMoney);
+    const prevBalance = parseAmountNumber(rec.balanceAmount);
 
     const newReceived = prevReceived + addNum;
-    const newBalance = Math.max(0, prevBalance - addNum);
+    const newBalance = prevBalance - addNum;
 
     const newHistory: KhataEntry[] = [
       ...(rec.khataHistory || []),
@@ -670,30 +710,34 @@ export default function TailorAppPage() {
     setStatusMessage(`"${title}" کا ریکارڈ ڈیلیٹ کر دیا گیا ہے۔`);
   };
 
-  // 1) کسٹمر کو بکنگ، ریسیو ڈیٹ، سوٹ اور کھاتہ (ریسیو منی و بیلنس) کی رسید (ناپ کے بغیر)
+  // کسٹمر کو آرڈر ریسیو ڈیٹ، ڈیلیوری ڈیٹ، ٹوٹل بل، ایڈوانس/ریسیو اور بقایا بیلنس کی رسید (ناپ کے بغیر)
   const buildCustomerBookingReceipt = (rec: TailorRecord) => {
+    const orderReceivedDate = rec.date || getTodayFormatted();
+    const deliveryDate = rec.customerReceiveDate || "-";
+    const totalBill = rec.totalAmount || "-";
+    const advanceReceived = rec.receivedMoney || "0";
+    const pendingBalance = rec.balanceAmount || "0";
+
     return [
-      "*ظفر ٹیلر — سوٹ بکنگ و کھاتہ رسید*",
+      "*ظفر ٹیلر — آرڈر و پیمنٹ رسید*",
       `*${selectedTheme.shopName}*`,
       `${selectedTheme.subtitle}`,
       `${selectedTheme.address}`,
       `کسٹمر: ${rec.name || "-"}`,
       rec.bookingNo ? `بکنگ / سوٹ نمبر: ${rec.bookingNo}` : "",
-      rec.date ? `بکنگ کی تاریخ: ${rec.date}` : "",
-      rec.customerReceiveDate
-        ? `سوٹ ریسیو کرنے کی تاریخ: ${rec.customerReceiveDate}`
-        : "",
       rec.gaj ? `سوٹ: ${rec.gaj}` : "",
-      rec.totalAmount ? `کل رقم: ${rec.totalAmount}` : "",
-      `ریسیو منی: ${rec.receivedMoney || "0"}`,
-      `بیلنس (بقایا پینڈنگ): ${rec.balanceAmount || "0"}`,
-      "آپ کا سوٹ بک ہو گیا ہے۔ براہِ کرم مقررہ تاریخ پر ریسیو کر لیں۔ شکریہ!",
+      `1. آرڈر ریسیو ڈیٹ: ${orderReceivedDate}`,
+      `2. ڈیلیوری ڈیٹ: ${deliveryDate}`,
+      `3. ٹوٹل بل اماؤنٹ: ${totalBill}`,
+      `4. ایڈوانس / ریسیو رقم: ${advanceReceived}`,
+      `5. بقایا بیلنس (پینڈنگ پیمنٹ): ${pendingBalance}`,
+      "آپ کا آرڈر بک کر لیا گیا ہے۔ براہِ کرم مقررہ ڈیلیوری ڈیٹ پر تشریف لائیں اور بقایا بیلنس ادا کر کے اپنا سوٹ وصول کریں۔ شکریہ!",
     ]
       .filter(Boolean)
       .join("\n");
   };
 
-  // 2) کسی مخصوص نمبر (کاریگر یا اضافی نمبر) کے لیے مکمل ناپ اور پرچی کا میسج
+  // کسی مخصوص نمبر پر مکمل ناپ اور پرچی کا میسج
   const buildFullMeasurementMessage = (rec: TailorRecord) => {
     return [
       "*ظفر ٹیلر — ناپ و آرڈر تفصیل*",
@@ -701,8 +745,8 @@ export default function TailorAppPage() {
       `${selectedTheme.subtitle}`,
       `${selectedTheme.address}`,
       rec.bookingNo ? `بکنگ نمبر ──── ${rec.bookingNo}` : "",
-      rec.date ? `بکنگ تاریخ ──── ${rec.date}` : "",
-      rec.customerReceiveDate ? `ریسیو ڈیٹ ──── ${rec.customerReceiveDate}` : "",
+      rec.date ? `آرڈر ریسیو ڈیٹ ──── ${rec.date}` : "",
+      rec.customerReceiveDate ? `ڈیلیوری ڈیٹ ──── ${rec.customerReceiveDate}` : "",
       `کسٹمر ──── ${rec.name || "-"} | موبائل ──── ${rec.phone || "-"}`,
       `سوٹ ──── ${rec.gaj || "-"}`,
       ...MEASUREMENT_STEPS.map(
@@ -721,7 +765,7 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
-  // ظفر ٹیلر کی پرچی کے مطابق پرنٹ رسید (کھاتہ پیمنٹ تفصیل سمیت)
+  // پرنٹ رسید
   const printReceipt = (rec: TailorRecord) => {
     const receiptHtml = `
       <!DOCTYPE html>
@@ -801,7 +845,7 @@ export default function TailorAppPage() {
         <div class="slip">
           <div class="top-grid">
             <div class="field-line"><span class="label">بکنگ نمبر</span><span class="line-val">${rec.bookingNo || ""}</span></div>
-            <div class="field-line"><span class="label">تاریخ</span><span class="line-val">${rec.date || ""}</span></div>
+            <div class="field-line"><span class="label">آرڈر ریسیو ڈیٹ</span><span class="line-val">${rec.date || ""}</span></div>
             <div class="field-line"><span class="label">نام</span><span class="line-val">${rec.name || ""}</span></div>
             <div class="field-line"><span class="label">موبائل نمبر</span><span class="line-val">${rec.phone || ""}</span></div>
           </div>
@@ -810,6 +854,7 @@ export default function TailorAppPage() {
             <div>
               <div class="brand-box">ظفر ٹیلر</div>
               <div class="field-line"><span class="label">سوٹ</span><span class="line-val">${rec.gaj || ""}</span></div>
+              <div class="field-line"><span class="label">ڈیلیوری ڈیٹ</span><span class="line-val">${rec.customerReceiveDate || ""}</span></div>
               <div class="field-line"><span class="label">کندھا</span><span class="line-val">${rec.kandha || ""}</span></div>
               <div class="field-line"><span class="label">شلوار گھیرا</span><span class="line-val">${rec.shalwarDamans || ""}</span></div>
               <div class="field-line"><span class="label">کف چوڑائی</span><span class="line-val">${rec.cuffWidth || ""}</span></div>
@@ -833,13 +878,13 @@ export default function TailorAppPage() {
             </div>
           </div>
 
-          <div class="khata-box">
-            <div class="field-line"><span class="label">کل رقم</span><span class="line-val">${rec.totalAmount || "-"}</span></div>
-            <div class="field-line"><span class="label">ریسیو منی</span><span class="line-val">${rec.receivedMoney || "0"}</span></div>
-            <div class="field-line"><span class="label">بیلنس</span><span class="line-val">${rec.balanceAmount || "0"}</span></div>
-          </div>
-
           ${rec.notes ? `<div class="field-line" style="margin-top:8px;"><span class="label">نوٹ</span><span class="line-val">${rec.notes}</span></div>` : ""}
+
+          <div class="khata-box">
+            <div class="field-line"><span class="label">ٹوٹل بل</span><span class="line-val">${rec.totalAmount || "-"}</span></div>
+            <div class="field-line"><span class="label">ریسیو رقم</span><span class="line-val">${rec.receivedMoney || "0"}</span></div>
+            <div class="field-line"><span class="label">بقایا بیلنس</span><span class="line-val">${rec.balanceAmount || "0"}</span></div>
+          </div>
         </div>
         <script>
           window.onload = function() {
@@ -1027,7 +1072,6 @@ export default function TailorAppPage() {
             dir="rtl"
             style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}
           >
-            {/* ناپ رجسٹر اور کھاتہ رجسٹر کے الگ الگ بٹن */}
             <button
               type="button"
               onClick={() => setActiveTab("records")}
@@ -1126,7 +1170,6 @@ export default function TailorAppPage() {
 
           {activeTab === "khata" ? (
             <div>
-              {/* کھاتہ کا خلاصہ کارڈ */}
               <div
                 style={{
                   display: "grid",
@@ -1144,7 +1187,7 @@ export default function TailorAppPage() {
                   }}
                 >
                   <div style={{ fontSize: "14px", fontWeight: 700, color: "#475569" }}>
-                    کل ریسیو منی (جمع شدہ)
+                    کل ایڈوانس / ریسیو رقم
                   </div>
                   <div style={{ fontSize: "22px", fontWeight: 900, color: "#15803d" }}>
                     {khataTotals.totalReceived.toLocaleString()} روپے
@@ -1160,7 +1203,7 @@ export default function TailorAppPage() {
                   }}
                 >
                   <div style={{ fontSize: "14px", fontWeight: 700, color: "#475569" }}>
-                    کل پینڈنگ بیلنس (بقایا)
+                    کل بقایا بیلنس (پینڈنگ)
                   </div>
                   <div style={{ fontSize: "22px", fontWeight: 900, color: "#dc2626" }}>
                     {khataTotals.totalPending.toLocaleString()} روپے
@@ -1211,7 +1254,7 @@ export default function TailorAppPage() {
                     textAlign: "center",
                   }}
                 >
-                  ابھی تک کسی کسٹمر کا کھاتہ (ریسیو منی / بیلنس) درج نہیں ہوا۔
+                  ابھی تک کسی کسٹمر کی بل / بیلنس تفصیل درج نہیں ہوئی۔
                 </div>
               ) : (
                 <div style={{ display: "grid", gap: "12px" }}>
@@ -1244,8 +1287,8 @@ export default function TailorAppPage() {
                               {rec.name || "بغیر نام"} ({rec.phone || "نمبر نہیں"})
                             </div>
                             <div style={{ fontSize: "14px", fontWeight: 700, color: "#475569" }}>
-                              بکنگ نمبر: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • سوٹ:{" "}
-                              {rec.gaj || "-"}
+                              بکنگ نمبر: {rec.bookingNo || "-"} • آرڈر ریسیو ڈیٹ: {rec.date || "-"} •
+                              ڈیلیوری ڈیٹ: {rec.customerReceiveDate || "-"} • سوٹ: {rec.gaj || "-"}
                             </div>
                           </div>
 
@@ -1260,7 +1303,7 @@ export default function TailorAppPage() {
                                 fontWeight: 900,
                               }}
                             >
-                              کل رقم: {rec.totalAmount || "-"}
+                              ٹوٹل بل: {rec.totalAmount || "-"}
                             </span>
                             <span
                               style={{
@@ -1272,7 +1315,7 @@ export default function TailorAppPage() {
                                 fontWeight: 900,
                               }}
                             >
-                              ریسیو منی: {rec.receivedMoney || "0"}
+                              ایڈوانس / ریسیو: {rec.receivedMoney || "0"}
                             </span>
                             <span
                               style={{
@@ -1284,12 +1327,11 @@ export default function TailorAppPage() {
                                 fontWeight: 900,
                               }}
                             >
-                              پینڈنگ بیلنس: {rec.balanceAmount || "0"}
+                              بقایا بیلنس: {rec.balanceAmount || "0"}
                             </span>
                           </div>
                         </div>
 
-                        {/* تاریخ وار پیمنٹ ہسٹری */}
                         {rec.khataHistory && rec.khataHistory.length > 0 && (
                           <div
                             style={{
@@ -1324,14 +1366,13 @@ export default function TailorAppPage() {
                                   ریسیو: <strong>{h.received}</strong>
                                 </span>
                                 <span style={{ color: "#dc2626" }}>
-                                  پینڈنگ بیلنس: <strong>{h.pending}</strong>
+                                  بقایا بیلنس: <strong>{h.pending}</strong>
                                 </span>
                               </div>
                             ))}
                           </div>
                         )}
 
-                        {/* نئی قسط / بقایا پیمنٹ جمع کرنے کا خانہ */}
                         <div
                           style={{
                             display: "flex",
@@ -1412,7 +1453,7 @@ export default function TailorAppPage() {
                               boxShadow: "0 2px 0 #1e3a8a",
                             }}
                           >
-                            کھاتہ رسید واٹس ایپ
+                            کسٹمر رسید واٹس ایپ
                           </button>
                         </div>
                       </div>
@@ -1492,7 +1533,7 @@ export default function TailorAppPage() {
                       <label
                         htmlFor={`field-${field.key}`}
                         style={{
-                          minWidth: "220px",
+                          minWidth: "225px",
                           fontSize: "16px",
                           fontWeight: 900,
                           color: "#0f172a",
@@ -1567,6 +1608,32 @@ export default function TailorAppPage() {
                   ))}
                 </div>
 
+                {formAutoCalculation.hasCalculated && (
+                  <div
+                    style={{
+                      marginTop: "14px",
+                      padding: "12px 14px",
+                      borderRadius: "10px",
+                      backgroundColor: "#f8fafc",
+                      border: "2px solid #334155",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "12px",
+                      fontSize: "15px",
+                      fontWeight: 900,
+                    }}
+                  >
+                    <span>ٹوٹل بل: {parseAmountNumber(form.totalAmount).toLocaleString()}</span>
+                    <span style={{ color: "#15803d" }}>
+                      ریسیو رقم: {parseAmountNumber(form.receivedMoney).toLocaleString()}
+                    </span>
+                    <span style={{ color: "#dc2626" }}>
+                      بقایا بیلنس: {formAutoCalculation.calculatedBalance.toLocaleString()}
+                    </span>
+                  </div>
+                )}
+
                 <div style={{ display: "flex", gap: "10px", marginTop: "16px", flexWrap: "wrap" }}>
                   <button
                     type="submit"
@@ -1635,10 +1702,10 @@ export default function TailorAppPage() {
                           ({rec.phone || "نمبر موجود نہیں"})
                         </span>
                         <div style={{ fontSize: "13px", fontWeight: 700, color: "#475569" }}>
-                          بکنگ: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • کسٹمر ریسیو ڈیٹ:{" "}
-                          {rec.customerReceiveDate || "-"} • سوٹ: {rec.gaj || "-"} • کل رقم:{" "}
-                          {rec.totalAmount || "-"} • ریسیو منی: {rec.receivedMoney || "0"} •
-                          بیلنس: {rec.balanceAmount || "0"} • {rec.updatedAt}
+                          بکنگ: {rec.bookingNo || "-"} • آرڈر ریسیو ڈیٹ: {rec.date || "-"} •
+                          ڈیلیوری ڈیٹ: {rec.customerReceiveDate || "-"} • سوٹ: {rec.gaj || "-"} •
+                          ٹوٹل بل: {rec.totalAmount || "-"} • ریسیو: {rec.receivedMoney || "0"} •
+                          بقایا بیلنس: {rec.balanceAmount || "0"} • {rec.updatedAt}
                         </div>
                       </div>
 
@@ -1679,7 +1746,6 @@ export default function TailorAppPage() {
                           پرنٹ رسید
                         </button>
 
-                        {/* کسٹمر کو صرف بکنگ، ریسیو ڈیٹ اور کھاتہ رسید (ناپ کے بغیر) */}
                         <button
                           type="button"
                           onClick={() =>
@@ -1700,7 +1766,6 @@ export default function TailorAppPage() {
                           کسٹمر رسید واٹس ایپ
                         </button>
 
-                        {/* کسی بھی ایڈ کیے گئے نمبر پر مکمل ناپ کے ساتھ ڈائریکٹ واٹس ایپ */}
                         <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
                           <input
                             type="tel"
@@ -1806,6 +1871,30 @@ export default function TailorAppPage() {
                           </span>
                         </div>
                       ))}
+
+                      <div
+                        style={{
+                          marginTop: "6px",
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          backgroundColor: "#f8fafc",
+                          border: "1px solid #cbd5e1",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          flexWrap: "wrap",
+                          gap: "10px",
+                          fontSize: "15px",
+                          fontWeight: 900,
+                        }}
+                      >
+                        <span>ٹوٹل بل: {rec.totalAmount || "-"}</span>
+                        <span style={{ color: "#15803d" }}>
+                          ریسیو رقم: {rec.receivedMoney || "0"}
+                        </span>
+                        <span style={{ color: "#dc2626" }}>
+                          بقایا بیلنس: {rec.balanceAmount || "0"}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1831,3 +1920,5 @@ const linedInputStyle: React.CSSProperties = {
   boxSizing: "border-box",
   outline: "none",
 };
+```[cite: 2]
+
