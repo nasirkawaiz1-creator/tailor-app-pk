@@ -1920,5 +1920,3 @@ const linedInputStyle: React.CSSProperties = {
   boxSizing: "border-box",
   outline: "none",
 };
-```[cite: 2]
-
