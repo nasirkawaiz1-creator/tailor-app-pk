@@ -7,6 +7,13 @@ const RECORDS_STORAGE_KEY = "zafar_tailor_records_v1";
 const WINDOW_BACKUP_PREFIX = "ZAFAR_TAILOR_RECORDS_BACKUP:";
 const SHOP_BG_IMAGE = "/images/shop-bg.jpg"; // دکان کی تصویر یہاں رکھیں
 
+type KhataEntry = {
+  date: string;
+  received: string;
+  pending: string;
+  note: string;
+};
+
 type TailorRecord = {
   id: string;
   bookingNo: string;
@@ -14,7 +21,11 @@ type TailorRecord = {
   customerReceiveDate: string; // کسٹمر ریسیو ڈیٹ
   name: string;
   phone: string;
-  gaj: string;
+  gaj: string; // اب "سوٹ" کے طور پر استعمال ہوگا
+  totalAmount?: string; // کل رقم
+  receivedMoney?: string; // ریسیو منی
+  balanceAmount?: string; // پینڈنگ بیلنس
+  khataHistory?: KhataEntry[]; // تاریخ وار کھاتہ تفصیل
   qameezLength: string;
   sleeve: string;
   shoulder: string;
@@ -23,6 +34,7 @@ type TailorRecord = {
   waist: string;
   kandha: string;
   damans: string;
+  ban?: string; // بین (گھیرا کے نیچے)
   shalwarLength: string;
   shalwarDamans: string;
   pancha: string;
@@ -45,6 +57,20 @@ type ShopTheme = {
   softBg: string;
   ownerImage: string;
 };
+
+type SpeechRecognitionInstance = {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult:
+    | ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void)
+    | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+};
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
 
 const SHOP_INFO = {
   shopName: "ZAFAR TAILOR EXCLUSIVE FABRICS",
@@ -96,13 +122,16 @@ const SHOP_THEMES: ShopTheme[] = [
   },
 ];
 
-const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
+const emptyForm: Omit<TailorRecord, "id" | "updatedAt" | "khataHistory"> = {
   bookingNo: "",
   date: "",
   customerReceiveDate: "",
   name: "",
   phone: "",
   gaj: "",
+  totalAmount: "",
+  receivedMoney: "",
+  balanceAmount: "",
   qameezLength: "",
   sleeve: "",
   shoulder: "",
@@ -111,6 +140,7 @@ const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
   waist: "",
   kandha: "",
   damans: "",
+  ban: "",
   shalwarLength: "",
   shalwarDamans: "",
   pancha: "",
@@ -123,7 +153,7 @@ const emptyForm: Omit<TailorRecord, "id" | "updatedAt"> = {
 };
 
 const FORM_FIELDS: Array<{
-  key: keyof Omit<TailorRecord, "id" | "updatedAt">;
+  key: keyof Omit<TailorRecord, "id" | "updatedAt" | "khataHistory">;
   label: string;
   hint: string;
 }> = [
@@ -132,7 +162,10 @@ const FORM_FIELDS: Array<{
   { key: "name", label: "نام", hint: "کسٹمر کا نام" },
   { key: "phone", label: "موبائل نمبر", hint: "0300..." },
   { key: "customerReceiveDate", label: "کسٹمر ریسیو ڈیٹ", hint: "مثلاً 22-12-2026" },
-  { key: "gaj", label: "گز / کپڑا", hint: "مثلاً 4 گز" },
+  { key: "gaj", label: "سوٹ", hint: "مثلاً 1 سوٹ / 2 سوٹ" },
+  { key: "totalAmount", label: "کل رقم (ٹوٹل بل)", hint: "مثلاً 10000" },
+  { key: "receivedMoney", label: "ریسیو منی", hint: "مثلاً 9500" },
+  { key: "balanceAmount", label: "بیلنس (پینڈنگ)", hint: "مثلاً 500" },
   { key: "qameezLength", label: "لمبائی قمیض", hint: "انچ" },
   { key: "sleeve", label: "بازو", hint: "انچ" },
   { key: "shoulder", label: "تیرہ", hint: "انچ" },
@@ -140,6 +173,7 @@ const FORM_FIELDS: Array<{
   { key: "chest", label: "چھاتی", hint: "انچ" },
   { key: "waist", label: "کمر", hint: "انچ" },
   { key: "damans", label: "گھیرا", hint: "انچ" },
+  { key: "ban", label: "بین", hint: "بین کی تفصیل یا سائز" },
   { key: "kandha", label: "کندھا", hint: "انچ" },
   { key: "shalwarLength", label: "شلوار لمبائی", hint: "انچ" },
   { key: "pancha", label: "پائنچہ", hint: "انچ" },
@@ -153,7 +187,7 @@ const FORM_FIELDS: Array<{
 ];
 
 const MEASUREMENT_STEPS: Array<{
-  key: keyof Omit<TailorRecord, "id" | "updatedAt">;
+  key: keyof Omit<TailorRecord, "id" | "updatedAt" | "khataHistory">;
   label: string;
 }> = [
   { key: "qameezLength", label: "لمبائی قمیض" },
@@ -163,6 +197,7 @@ const MEASUREMENT_STEPS: Array<{
   { key: "chest", label: "چھاتی" },
   { key: "waist", label: "کمر" },
   { key: "damans", label: "گھیرا" },
+  { key: "ban", label: "بین" },
   { key: "kandha", label: "کندھا" },
   { key: "shalwarLength", label: "شلوار لمبائی" },
   { key: "pancha", label: "پائنچہ" },
@@ -231,18 +266,35 @@ function formatPkWhatsAppPhone(rawPhone: string): string {
   return clean;
 }
 
+function getTodayFormatted(): string {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const yyyy = now.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
+}
+
 export default function TailorAppPage() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [passcodeInput, setPasscodeInput] = useState("");
   const [passcodeError, setPasscodeError] = useState("");
 
   const [selectedTheme, setSelectedTheme] = useState<ShopTheme>(SHOP_THEMES[0]);
+  const [activeTab, setActiveTab] = useState<"records" | "khata">("records");
   const [records, setRecords] = useState<TailorRecord[]>([]);
   const [search, setSearch] = useState("");
+  const [khataSearch, setKhataSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [customTargetPhones, setCustomTargetPhones] = useState<Record<string, string>>({});
+  const [listeningField, setListeningField] = useState<string | null>(null);
+
+  // کھاتہ میں نئی پیمنٹ اندراج کے لیے
+  const [khataPaymentInputs, setKhataPaymentInputs] = useState<
+    Record<string, { date: string; amount: string }>
+  >({});
+
   const formRef = useRef<HTMLFormElement | null>(null);
 
   const loadFromServer = async () => {
@@ -344,8 +396,110 @@ export default function TailorAppPage() {
     );
   }, [records, search]);
 
+  const khataRecords = useMemo(() => {
+    const q = khataSearch.trim().toLowerCase();
+    return records.filter((r) => {
+      const hasMoney =
+        Boolean((r.totalAmount || "").trim()) ||
+        Boolean((r.receivedMoney || "").trim()) ||
+        Boolean((r.balanceAmount || "").trim()) ||
+        (r.khataHistory && r.khataHistory.length > 0);
+      if (!hasMoney) return false;
+      if (!q) return true;
+      return (
+        r.name.toLowerCase().includes(q) ||
+        r.phone.toLowerCase().includes(q) ||
+        r.bookingNo.toLowerCase().includes(q)
+      );
+    });
+  }, [records, khataSearch]);
+
+  const khataTotals = useMemo(() => {
+    let totalReceived = 0;
+    let totalPending = 0;
+    for (const r of khataRecords) {
+      const recNum = parseFloat((r.receivedMoney || "0").replace(/[^\d.]/g, "")) || 0;
+      const balNum = parseFloat((r.balanceAmount || "0").replace(/[^\d.]/g, "")) || 0;
+      totalReceived += recNum;
+      totalPending += balNum;
+    }
+    return { totalReceived, totalPending };
+  }, [khataRecords]);
+
   const handleFieldChange = (field: keyof typeof emptyForm, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => {
+      const updated = { ...prev, [field]: value };
+      if (field === "totalAmount" || field === "receivedMoney") {
+        const tot = parseFloat((updated.totalAmount || "").replace(/[^\d.]/g, ""));
+        const rec = parseFloat((updated.receivedMoney || "").replace(/[^\d.]/g, ""));
+        if (!Number.isNaN(tot) && !Number.isNaN(rec)) {
+          updated.balanceAmount = String(Math.max(0, tot - rec));
+        }
+      }
+      return updated;
+    });
+  };
+
+  const startVoiceInput = (field: "name" | "notes", langCode: "ur-PK" | "en-US") => {
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
+    const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setStatusMessage(
+        "اس براؤزر میں وائس مائیک دستیاب نہیں ہے۔ براہِ کرم Google Chrome استعمال کریں یا ٹائپ کریں۔"
+      );
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      const activeKey = `${field}-${langCode}`;
+      recognition.lang = langCode;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      setListeningField(activeKey);
+      setStatusMessage(
+        langCode === "ur-PK"
+          ? "مائیک آن ہے... اردو میں بولیں۔"
+          : "Mic is on... speak in English."
+      );
+
+      recognition.onresult = (event) => {
+        const spokenText = event.results?.[0]?.[0]?.transcript?.trim() || "";
+        if (spokenText) {
+          setForm((prev) => {
+            const existing = prev[field].trim();
+            return {
+              ...prev,
+              [field]: existing ? `${existing} ${spokenText}` : spokenText,
+            };
+          });
+          setStatusMessage(`آواز ٹیکسٹ میں تبدیل ہو گئی: "${spokenText}"`);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        const err = event?.error || "";
+        if (err === "not-allowed" || err === "service-not-allowed") {
+          setStatusMessage("مائیک کی اجازت نہیں ملی۔ براؤزر سیٹنگز میں مائیک آن کریں۔");
+        } else {
+          setStatusMessage("آواز ریکارڈ نہیں ہو سکی۔ دوبارہ مائیک دبا کر بولیں۔");
+        }
+      };
+
+      recognition.onend = () => {
+        setListeningField((prev) => (prev === activeKey ? null : prev));
+      };
+
+      recognition.start();
+    } catch {
+      setListeningField(null);
+      setStatusMessage("مائیک شروع کرنے میں مسئلہ آیا۔ دوبارہ کوشش کریں۔");
+    }
   };
 
   const handleSaveRecord = (e: React.FormEvent) => {
@@ -355,21 +509,56 @@ export default function TailorAppPage() {
       return;
     }
 
+    const entryDate = form.date.trim() || getTodayFormatted();
+    const hasPaymentInfo =
+      Boolean((form.receivedMoney || "").trim()) || Boolean((form.balanceAmount || "").trim());
+
     let nextList: TailorRecord[];
     let saved: TailorRecord;
     if (editingId) {
-      saved = { ...form, id: editingId, updatedAt: "ابھی اپڈیٹ ہوا" };
+      const existingRec = records.find((item) => item.id === editingId);
+      const prevHistory = existingRec?.khataHistory || [];
+      const updatedHistory: KhataEntry[] = hasPaymentInfo
+        ? [
+            ...prevHistory,
+            {
+              date: entryDate,
+              received: form.receivedMoney || "0",
+              pending: form.balanceAmount || "0",
+              note: "ریکارڈ اپڈیٹ",
+            },
+          ]
+        : prevHistory;
+
+      saved = {
+        ...form,
+        id: editingId,
+        khataHistory: updatedHistory,
+        updatedAt: "ابھی اپڈیٹ ہوا",
+      };
       nextList = records.map((item) => (item.id === editingId ? saved : item));
       setEditingId(null);
-      setStatusMessage("کسٹمر کا ناپ اور ریکارڈ محفوظ ہو گیا ہے۔ یہ آپ کے ڈیلیٹ کرنے تک ختم نہیں ہوگا۔");
+      setStatusMessage("کسٹمر کا ناپ، کھاتہ اور ریکارڈ محفوظ ہو گیا ہے۔ یہ آپ کے ڈیلیٹ کرنے تک ختم نہیں ہوگا۔");
     } else {
+      const initialHistory: KhataEntry[] = hasPaymentInfo
+        ? [
+            {
+              date: entryDate,
+              received: form.receivedMoney || "0",
+              pending: form.balanceAmount || "0",
+              note: "بکنگ پیمنٹ",
+            },
+          ]
+        : [];
+
       saved = {
         ...form,
         id: String(Date.now()),
+        khataHistory: initialHistory,
         updatedAt: "ابھی محفوظ ہوا",
       };
       nextList = [saved, ...records];
-      setStatusMessage("نیا کسٹمر ریکارڈ محفوظ ہو گیا ہے۔ ریفریش کرنے سے یہ ختم نہیں ہوگا۔");
+      setStatusMessage("نیا کسٹمر ریکارڈ اور کھاتہ محفوظ ہو گیا ہے۔ ریفریش کرنے سے یہ ختم نہیں ہوگا۔");
     }
 
     setRecords(nextList);
@@ -379,7 +568,55 @@ export default function TailorAppPage() {
     });
   };
 
+  const handleAddKhataInstallment = (rec: TailorRecord) => {
+    const draft = khataPaymentInputs[rec.id] || { date: getTodayFormatted(), amount: "" };
+    const addNum = parseFloat((draft.amount || "").replace(/[^\d.]/g, ""));
+    if (Number.isNaN(addNum) || addNum <= 0) {
+      setStatusMessage("براہِ کرم جمع ہونے والی رقم درج کریں۔");
+      return;
+    }
+
+    const payDate = draft.date.trim() || getTodayFormatted();
+    const prevReceived = parseFloat((rec.receivedMoney || "0").replace(/[^\d.]/g, "")) || 0;
+    const prevBalance = parseFloat((rec.balanceAmount || "0").replace(/[^\d.]/g, "")) || 0;
+
+    const newReceived = prevReceived + addNum;
+    const newBalance = Math.max(0, prevBalance - addNum);
+
+    const newHistory: KhataEntry[] = [
+      ...(rec.khataHistory || []),
+      {
+        date: payDate,
+        received: String(addNum),
+        pending: String(newBalance),
+        note: "مزید وصولی",
+      },
+    ];
+
+    const updatedRec: TailorRecord = {
+      ...rec,
+      receivedMoney: String(newReceived),
+      balanceAmount: String(newBalance),
+      khataHistory: newHistory,
+      updatedAt: `پیمنٹ اپڈیٹ (${payDate})`,
+    };
+
+    setRecords((prev) => prev.map((item) => (item.id === rec.id ? updatedRec : item)));
+    setKhataPaymentInputs((prev) => ({
+      ...prev,
+      [rec.id]: { date: getTodayFormatted(), amount: "" },
+    }));
+    setStatusMessage(
+      `${rec.name || rec.bookingNo} کے کھاتے میں ${addNum} روپے جمع ہو گئے۔ بقایا بیلنس: ${newBalance}`
+    );
+
+    apiSaveRecord(updatedRec).catch(() => {
+      setStatusMessage("کھاتہ سرور پر محفوظ نہیں ہو سکا۔ انٹرنیٹ چیک کریں۔");
+    });
+  };
+
   const handleEditRecord = (rec: TailorRecord) => {
+    setActiveTab("records");
     setEditingId(rec.id);
     setForm({
       bookingNo: rec.bookingNo,
@@ -388,6 +625,9 @@ export default function TailorAppPage() {
       name: rec.name,
       phone: rec.phone,
       gaj: rec.gaj,
+      totalAmount: rec.totalAmount || "",
+      receivedMoney: rec.receivedMoney || "",
+      balanceAmount: rec.balanceAmount || "",
       qameezLength: rec.qameezLength,
       sleeve: rec.sleeve,
       shoulder: rec.shoulder,
@@ -396,6 +636,7 @@ export default function TailorAppPage() {
       waist: rec.waist,
       kandha: rec.kandha,
       damans: rec.damans,
+      ban: rec.ban || "",
       shalwarLength: rec.shalwarLength,
       shalwarDamans: rec.shalwarDamans,
       pancha: rec.pancha,
@@ -407,7 +648,9 @@ export default function TailorAppPage() {
       notes: rec.notes,
     });
     setStatusMessage(`${rec.name || rec.bookingNo || rec.phone} کا ریکارڈ ایڈٹ کے لیے کھل گیا ہے۔`);
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
   };
 
   const handleDeleteRecord = (rec: TailorRecord) => {
@@ -427,10 +670,10 @@ export default function TailorAppPage() {
     setStatusMessage(`"${title}" کا ریکارڈ ڈیلیٹ کر دیا گیا ہے۔`);
   };
 
-  // 1) کسٹمر کو صرف بکنگ اور ریسیو ڈیٹ کی رسید (ناپ کے بغیر)
+  // 1) کسٹمر کو بکنگ، ریسیو ڈیٹ، سوٹ اور کھاتہ (ریسیو منی و بیلنس) کی رسید (ناپ کے بغیر)
   const buildCustomerBookingReceipt = (rec: TailorRecord) => {
     return [
-      "*ظفر ٹیلر — سوٹ بکنگ رسید*",
+      "*ظفر ٹیلر — سوٹ بکنگ و کھاتہ رسید*",
       `*${selectedTheme.shopName}*`,
       `${selectedTheme.subtitle}`,
       `${selectedTheme.address}`,
@@ -440,7 +683,10 @@ export default function TailorAppPage() {
       rec.customerReceiveDate
         ? `سوٹ ریسیو کرنے کی تاریخ: ${rec.customerReceiveDate}`
         : "",
-      rec.gaj ? `کپڑا / گز: ${rec.gaj}` : "",
+      rec.gaj ? `سوٹ: ${rec.gaj}` : "",
+      rec.totalAmount ? `کل رقم: ${rec.totalAmount}` : "",
+      `ریسیو منی: ${rec.receivedMoney || "0"}`,
+      `بیلنس (بقایا پینڈنگ): ${rec.balanceAmount || "0"}`,
       "آپ کا سوٹ بک ہو گیا ہے۔ براہِ کرم مقررہ تاریخ پر ریسیو کر لیں۔ شکریہ!",
     ]
       .filter(Boolean)
@@ -458,7 +704,7 @@ export default function TailorAppPage() {
       rec.date ? `بکنگ تاریخ ──── ${rec.date}` : "",
       rec.customerReceiveDate ? `ریسیو ڈیٹ ──── ${rec.customerReceiveDate}` : "",
       `کسٹمر ──── ${rec.name || "-"} | موبائل ──── ${rec.phone || "-"}`,
-      `گز / کپڑا ──── ${rec.gaj || "-"}`,
+      `سوٹ ──── ${rec.gaj || "-"}`,
       ...MEASUREMENT_STEPS.map(
         (step, idx) => `${idx + 1}. ${step.label} ──── ${rec[step.key] || "-"}`
       ),
@@ -475,7 +721,7 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
-  // ظفر ٹیلر کی پرچی کے مطابق پرنٹ رسید
+  // ظفر ٹیلر کی پرچی کے مطابق پرنٹ رسید (کھاتہ پیمنٹ تفصیل سمیت)
   const printReceipt = (rec: TailorRecord) => {
     const receiptHtml = `
       <!DOCTYPE html>
@@ -541,6 +787,14 @@ export default function TailorAppPage() {
             font-size: 18px;
             margin-bottom: 10px;
           }
+          .khata-box {
+            margin-top: 10px;
+            border-top: 2px solid #000;
+            padding-top: 8px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+          }
         </style>
       </head>
       <body>
@@ -555,6 +809,7 @@ export default function TailorAppPage() {
           <div class="body-grid">
             <div>
               <div class="brand-box">ظفر ٹیلر</div>
+              <div class="field-line"><span class="label">سوٹ</span><span class="line-val">${rec.gaj || ""}</span></div>
               <div class="field-line"><span class="label">کندھا</span><span class="line-val">${rec.kandha || ""}</span></div>
               <div class="field-line"><span class="label">شلوار گھیرا</span><span class="line-val">${rec.shalwarDamans || ""}</span></div>
               <div class="field-line"><span class="label">کف چوڑائی</span><span class="line-val">${rec.cuffWidth || ""}</span></div>
@@ -571,10 +826,17 @@ export default function TailorAppPage() {
               <div class="field-line"><span class="label">چھاتی</span><span class="line-val">${rec.chest || ""}</span></div>
               <div class="field-line"><span class="label">کمر</span><span class="line-val">${rec.waist || ""}</span></div>
               <div class="field-line"><span class="label">گھیرا</span><span class="line-val">${rec.damans || ""}</span></div>
+              <div class="field-line"><span class="label">بین</span><span class="line-val">${rec.ban || ""}</span></div>
               <div class="field-line"><span class="label">شلوار لمبائی</span><span class="line-val">${rec.shalwarLength || ""}</span></div>
               <div class="field-line"><span class="label">پائنچہ</span><span class="line-val">${rec.pancha || ""}</span></div>
               <div class="field-line"><span class="label">شلوار پاکٹ</span><span class="line-val">${rec.shalwarPocket || ""}</span></div>
             </div>
+          </div>
+
+          <div class="khata-box">
+            <div class="field-line"><span class="label">کل رقم</span><span class="line-val">${rec.totalAmount || "-"}</span></div>
+            <div class="field-line"><span class="label">ریسیو منی</span><span class="line-val">${rec.receivedMoney || "0"}</span></div>
+            <div class="field-line"><span class="label">بیلنس</span><span class="line-val">${rec.balanceAmount || "0"}</span></div>
           </div>
 
           ${rec.notes ? `<div class="field-line" style="margin-top:8px;"><span class="label">نوٹ</span><span class="line-val">${rec.notes}</span></div>` : ""}
@@ -651,7 +913,7 @@ export default function TailorAppPage() {
           <div dir="rtl">
             <label
               htmlFor="app-passcode"
-              style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px" }}
+              style={{ display: "block", fontSize: "14px", fontWeight: 900, marginBottom: "6px" }}
             >
               پاسورڈ درج کریں
             </label>
@@ -668,14 +930,15 @@ export default function TailorAppPage() {
                 padding: "11px 12px",
                 borderRadius: "8px",
                 border: "1px solid #cbd5e1",
-                fontSize: "15px",
+                fontSize: "16px",
+                fontWeight: 700,
                 boxSizing: "border-box",
                 marginBottom: "10px",
               }}
             />
 
             {passcodeError && (
-              <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#dc2626" }}>
+              <p style={{ margin: "0 0 10px", fontSize: "14px", fontWeight: 700, color: "#dc2626" }}>
                 {passcodeError}
               </p>
             )}
@@ -684,13 +947,13 @@ export default function TailorAppPage() {
               type="submit"
               style={{
                 width: "100%",
-                padding: "11px 16px",
+                padding: "12px 16px",
                 borderRadius: "8px",
                 border: "none",
                 backgroundColor: "#047857",
                 color: "#ffffff",
-                fontSize: "15px",
-                fontWeight: "bold",
+                fontSize: "16px",
+                fontWeight: 900,
                 cursor: "pointer",
               }}
             >
@@ -706,7 +969,7 @@ export default function TailorAppPage() {
     <div
       style={{
         minHeight: "100vh",
-        backgroundColor: selectedTheme.softBg,
+        backgroundColor: "#cbd5e1",
         padding: "16px",
         fontFamily: "'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, sans-serif",
       }}
@@ -748,8 +1011,10 @@ export default function TailorAppPage() {
               }}
             />
             <div>
-              <h1 style={{ margin: 0, fontSize: "20px" }}>{selectedTheme.shopName}</h1>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", opacity: 0.95 }}>
+              <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 900 }}>
+                {selectedTheme.shopName}
+              </h1>
+              <p style={{ margin: "4px 0 0", fontSize: "13px", fontWeight: 700, opacity: 0.95 }}>
                 {selectedTheme.subtitle}
               </p>
               <p style={{ margin: "2px 0 0", fontSize: "12px", opacity: 0.9 }}>
@@ -762,23 +1027,60 @@ export default function TailorAppPage() {
             dir="rtl"
             style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}
           >
+            {/* ناپ رجسٹر اور کھاتہ رجسٹر کے الگ الگ بٹن */}
+            <button
+              type="button"
+              onClick={() => setActiveTab("records")}
+              style={{
+                padding: "8px 15px",
+                borderRadius: "8px",
+                border: activeTab === "records" ? "2px solid #ffffff" : "1px solid #065f46",
+                backgroundColor: "#059669",
+                color: "#ffffff",
+                cursor: "pointer",
+                fontSize: "15px",
+                fontWeight: 900,
+                boxShadow: "0 2px 0 #064e3b",
+              }}
+            >
+              ناپ و آرڈر رجسٹر
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("khata")}
+              style={{
+                padding: "8px 15px",
+                borderRadius: "8px",
+                border: activeTab === "khata" ? "2px solid #ffffff" : "1px solid #92400e",
+                backgroundColor: "#d97706",
+                color: "#ffffff",
+                cursor: "pointer",
+                fontSize: "15px",
+                fontWeight: 900,
+                boxShadow: "0 2px 0 #78350f",
+              }}
+            >
+              کھاتہ رجسٹر ({khataRecords.length})
+            </button>
+
             {SHOP_THEMES.map((theme) => (
               <button
                 key={theme.id}
                 type="button"
                 onClick={() => setSelectedTheme(theme)}
                 style={{
-                  padding: "6px 12px",
+                  padding: "7px 12px",
                   borderRadius: "999px",
                   border:
                     selectedTheme.id === theme.id
                       ? "2px solid #ffffff"
-                      : "1px solid rgba(255,255,255,0.5)",
+                      : "1px solid rgba(255,255,255,0.6)",
                   backgroundColor: theme.primaryColor,
                   color: "#ffffff",
                   cursor: "pointer",
-                  fontSize: "12px",
-                  fontWeight: selectedTheme.id === theme.id ? "bold" : "normal",
+                  fontSize: "13px",
+                  fontWeight: 900,
                 }}
               >
                 {theme.label}
@@ -789,14 +1091,14 @@ export default function TailorAppPage() {
               type="button"
               onClick={handleLock}
               style={{
-                padding: "6px 12px",
-                borderRadius: "999px",
-                border: "1px solid #ffffff",
-                backgroundColor: "rgba(0,0,0,0.22)",
+                padding: "8px 14px",
+                borderRadius: "8px",
+                border: "1px solid #7f1d1d",
+                backgroundColor: "#b91c1c",
                 color: "#ffffff",
                 cursor: "pointer",
-                fontSize: "12px",
-                fontWeight: "bold",
+                fontSize: "14px",
+                fontWeight: 900,
               }}
             >
               لاک کریں
@@ -809,340 +1111,707 @@ export default function TailorAppPage() {
             <div
               style={{
                 backgroundColor: "#ffffff",
-                borderRight: `4px solid ${selectedTheme.primaryColor}`,
-                padding: "10px 14px",
+                borderRight: `5px solid ${selectedTheme.primaryColor}`,
+                padding: "12px 14px",
                 borderRadius: "8px",
                 marginBottom: "14px",
-                fontSize: "14px",
+                fontSize: "15px",
+                fontWeight: 900,
+                color: "#0f172a",
               }}
             >
               {statusMessage}
             </div>
           )}
 
-          <div
-            style={{
-              backgroundColor: "#ffffff",
-              padding: "14px",
-              borderRadius: "12px",
-              marginBottom: "16px",
-            }}
-          >
-            <label
-              htmlFor="record-search"
-              style={{ display: "block", fontWeight: "bold", marginBottom: "6px" }}
-            >
-              نام، موبائل نمبر یا بکنگ نمبر سے تلاش کریں
-            </label>
-            <input
-              id="record-search"
-              name="recordSearch"
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="مثلاً 14056، سلیم یا 03005324484..."
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                fontSize: "15px",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-
-          <form
-            ref={formRef}
-            onSubmit={handleSaveRecord}
-            style={{
-              backgroundColor: "#ffffff",
-              padding: "16px",
-              borderRadius: "12px",
-              marginBottom: "18px",
-            }}
-          >
-            <h2 style={{ marginTop: 0, fontSize: "17px", marginBottom: "12px" }}>
-              {editingId ? "کسٹمر ریکارڈ ایڈٹ کریں" : "نیا کسٹمر اور ناپ محفوظ کریں"}
-            </h2>
-
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "12px",
-              }}
-            >
-              {FORM_FIELDS.map((field, idx) => (
-                <div
-                  key={field.key}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                    paddingBottom: "8px",
-                    borderBottom: "1px solid #e2e8f0",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <label
-                    htmlFor={`field-${field.key}`}
-                    style={{
-                      minWidth: "210px",
-                      fontSize: "15px",
-                      fontWeight: "bold",
-                      color: "#0f172a",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    <span>
-                      {idx + 1}. {field.label}
-                    </span>
-                    <span
-                      style={{
-                        display: "inline-block",
-                        width: "36px",
-                        borderBottom: `2px solid ${selectedTheme.primaryColor}`,
-                        transform: "translateY(2px)",
-                      }}
-                    />
-                  </label>
-
-                  <input
-                    id={`field-${field.key}`}
-                    name={field.key}
-                    type="text"
-                    value={form[field.key]}
-                    onChange={(e) => handleFieldChange(field.key, e.target.value)}
-                    placeholder={field.hint}
-                    style={linedInputStyle}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div style={{ display: "flex", gap: "10px", marginTop: "16px", flexWrap: "wrap" }}>
-              <button
-                type="submit"
+          {activeTab === "khata" ? (
+            <div>
+              {/* کھاتہ کا خلاصہ کارڈ */}
+              <div
                 style={{
-                  backgroundColor: selectedTheme.primaryColor,
-                  color: "#ffffff",
-                  border: "none",
-                  padding: "10px 18px",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  fontWeight: "bold",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gap: "12px",
+                  marginBottom: "16px",
                 }}
               >
-                {editingId ? "تبدیلی محفوظ کریں" : "ریکارڈ محفوظ کریں"}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingId(null);
-                    setForm(emptyForm);
-                  }}
+                <div
                   style={{
-                    backgroundColor: "#e2e8f0",
-                    color: "#0f172a",
-                    border: "none",
-                    padding: "10px 16px",
-                    borderRadius: "8px",
-                    cursor: "pointer",
+                    backgroundColor: "#ffffff",
+                    padding: "16px",
+                    borderRadius: "12px",
+                    borderRight: "5px solid #15803d",
                   }}
                 >
-                  منسوخ کریں
-                </button>
-              )}
-            </div>
-          </form>
+                  <div style={{ fontSize: "14px", fontWeight: 700, color: "#475569" }}>
+                    کل ریسیو منی (جمع شدہ)
+                  </div>
+                  <div style={{ fontSize: "22px", fontWeight: 900, color: "#15803d" }}>
+                    {khataTotals.totalReceived.toLocaleString()} روپے
+                  </div>
+                </div>
 
-          <div style={{ display: "grid", gap: "12px" }}>
-            {filteredRecords.map((rec) => (
+                <div
+                  style={{
+                    backgroundColor: "#ffffff",
+                    padding: "16px",
+                    borderRadius: "12px",
+                    borderRight: "5px solid #dc2626",
+                  }}
+                >
+                  <div style={{ fontSize: "14px", fontWeight: 700, color: "#475569" }}>
+                    کل پینڈنگ بیلنس (بقایا)
+                  </div>
+                  <div style={{ fontSize: "22px", fontWeight: 900, color: "#dc2626" }}>
+                    {khataTotals.totalPending.toLocaleString()} روپے
+                  </div>
+                </div>
+              </div>
+
               <div
-                key={rec.id}
                 style={{
                   backgroundColor: "#ffffff",
-                  borderRadius: "12px",
                   padding: "14px",
-                  borderRight: `4px solid ${selectedTheme.primaryColor}`,
+                  borderRadius: "12px",
+                  marginBottom: "16px",
                 }}
               >
+                <label
+                  htmlFor="khata-search"
+                  style={{ display: "block", fontSize: "15px", fontWeight: 900, marginBottom: "6px" }}
+                >
+                  کھاتہ میں نام، موبائل نمبر یا بکنگ نمبر سے تلاش کریں
+                </label>
+                <input
+                  id="khata-search"
+                  type="text"
+                  value={khataSearch}
+                  onChange={(e) => setKhataSearch(e.target.value)}
+                  placeholder="نام، موبائل نمبر یا بکنگ نمبر لکھیں..."
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #94a3b8",
+                    fontSize: "16px",
+                    fontWeight: 700,
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              {khataRecords.length === 0 ? (
                 <div
                   style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    flexWrap: "wrap",
-                    gap: "8px",
+                    backgroundColor: "#ffffff",
+                    padding: "20px",
+                    borderRadius: "12px",
+                    fontSize: "16px",
+                    fontWeight: 900,
+                    textAlign: "center",
                   }}
                 >
-                  <div>
-                    <strong style={{ fontSize: "16px" }}>{rec.name || "بغیر نام"}</strong>{" "}
-                    <span style={{ color: "#475569" }}>({rec.phone || "نمبر موجود نہیں"})</span>
-                    <div style={{ fontSize: "12px", color: "#64748b" }}>
-                      بکنگ: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • کسٹمر ریسیو ڈیٹ:{" "}
-                      {rec.customerReceiveDate || "-"} • گز: {rec.gaj || "-"} • {rec.updatedAt}
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-                    <button
-                      type="button"
-                      onClick={() => handleEditRecord(rec)}
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: "8px",
-                        border: "1px solid #cbd5e1",
-                        backgroundColor: "#f8fafc",
-                        cursor: "pointer",
-                      }}
-                    >
-                      ایڈٹ
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => printReceipt(rec)}
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: "8px",
-                        border: "1px solid #0f172a",
-                        backgroundColor: "#ffffff",
-                        color: "#0f172a",
-                        cursor: "pointer",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      پرنٹ رسید
-                    </button>
-
-                    {/* کسٹمر کو صرف بکنگ اور ریسیو ڈیٹ کی رسید (ناپ کے بغیر) */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openWhatsApp(rec.phone, buildCustomerBookingReceipt(rec))
-                      }
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: "8px",
-                        border: "none",
-                        backgroundColor: "#16a34a",
-                        color: "#ffffff",
-                        cursor: "pointer",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      کسٹمر رسید واٹس ایپ
-                    </button>
-
-                    {/* کسی بھی ایڈ کیے گئے نمبر پر مکمل ناپ کے ساتھ ڈائریکٹ واٹس ایپ */}
-                    <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
-                      <input
-                        type="tel"
-                        value={customTargetPhones[rec.id] || ""}
-                        onChange={(e) =>
-                          setCustomTargetPhones((prev) => ({
-                            ...prev,
-                            [rec.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="نمبر لکھیں (0300...)"
+                  ابھی تک کسی کسٹمر کا کھاتہ (ریسیو منی / بیلنس) درج نہیں ہوا۔
+                </div>
+              ) : (
+                <div style={{ display: "grid", gap: "12px" }}>
+                  {khataRecords.map((rec) => {
+                    const draft = khataPaymentInputs[rec.id] || {
+                      date: getTodayFormatted(),
+                      amount: "",
+                    };
+                    return (
+                      <div
+                        key={rec.id}
                         style={{
-                          padding: "6px 10px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          fontSize: "13px",
-                          width: "165px",
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const targetPhone = (customTargetPhones[rec.id] || "").trim();
-                          if (!targetPhone) {
-                            setStatusMessage("براہِ کرم پہلے وہ نمبر لکھیں جس پر واٹس ایپ بھیجنا ہے۔");
-                            return;
-                          }
-                          openWhatsApp(targetPhone, buildFullMeasurementMessage(rec));
-                        }}
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: "8px",
-                          border: "none",
-                          backgroundColor: "#1d4ed8",
-                          color: "#ffffff",
-                          cursor: "pointer",
-                          fontWeight: "bold",
+                          backgroundColor: "#ffffff",
+                          borderRadius: "12px",
+                          padding: "16px",
+                          borderRight: "5px solid #d97706",
                         }}
                       >
-                        اس نمبر پر واٹس ایپ
-                      </button>
-                    </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: "10px",
+                            marginBottom: "10px",
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: "18px", fontWeight: 900, color: "#0f172a" }}>
+                              {rec.name || "بغیر نام"} ({rec.phone || "نمبر نہیں"})
+                            </div>
+                            <div style={{ fontSize: "14px", fontWeight: 700, color: "#475569" }}>
+                              بکنگ نمبر: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • سوٹ:{" "}
+                              {rec.gaj || "-"}
+                            </div>
+                          </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteRecord(rec)}
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: "8px",
-                        border: "none",
-                        backgroundColor: "#dc2626",
-                        color: "#ffffff",
-                        cursor: "pointer",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      ڈیلیٹ کریں
-                    </button>
-                  </div>
+                          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                            <span
+                              style={{
+                                padding: "6px 12px",
+                                borderRadius: "6px",
+                                backgroundColor: "#eff6ff",
+                                color: "#1d4ed8",
+                                fontSize: "14px",
+                                fontWeight: 900,
+                              }}
+                            >
+                              کل رقم: {rec.totalAmount || "-"}
+                            </span>
+                            <span
+                              style={{
+                                padding: "6px 12px",
+                                borderRadius: "6px",
+                                backgroundColor: "#f0fdf4",
+                                color: "#15803d",
+                                fontSize: "14px",
+                                fontWeight: 900,
+                              }}
+                            >
+                              ریسیو منی: {rec.receivedMoney || "0"}
+                            </span>
+                            <span
+                              style={{
+                                padding: "6px 12px",
+                                borderRadius: "6px",
+                                backgroundColor: "#fef2f2",
+                                color: "#dc2626",
+                                fontSize: "14px",
+                                fontWeight: 900,
+                              }}
+                            >
+                              پینڈنگ بیلنس: {rec.balanceAmount || "0"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* تاریخ وار پیمنٹ ہسٹری */}
+                        {rec.khataHistory && rec.khataHistory.length > 0 && (
+                          <div
+                            style={{
+                              backgroundColor: "#f8fafc",
+                              borderRadius: "8px",
+                              padding: "10px 12px",
+                              marginBottom: "10px",
+                              border: "1px solid #e2e8f0",
+                            }}
+                          >
+                            <div style={{ fontSize: "14px", fontWeight: 900, marginBottom: "6px" }}>
+                              تاریخ وار کھاتہ تفصیل:
+                            </div>
+                            {rec.khataHistory.map((h, i) => (
+                              <div
+                                key={`${rec.id}-kh-${i}`}
+                                style={{
+                                  fontSize: "14px",
+                                  fontWeight: 700,
+                                  padding: "4px 0",
+                                  borderBottom: "1px dashed #cbd5e1",
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  flexWrap: "wrap",
+                                  gap: "8px",
+                                }}
+                              >
+                                <span>
+                                  تاریخ: <strong>{h.date}</strong> ({h.note})
+                                </span>
+                                <span style={{ color: "#15803d" }}>
+                                  ریسیو: <strong>{h.received}</strong>
+                                </span>
+                                <span style={{ color: "#dc2626" }}>
+                                  پینڈنگ بیلنس: <strong>{h.pending}</strong>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* نئی قسط / بقایا پیمنٹ جمع کرنے کا خانہ */}
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                          }}
+                        >
+                          <input
+                            type="text"
+                            value={draft.date}
+                            onChange={(e) =>
+                              setKhataPaymentInputs((prev) => ({
+                                ...prev,
+                                [rec.id]: { ...draft, date: e.target.value },
+                              }))
+                            }
+                            placeholder="تاریخ (مثلاً 16-12-2026)"
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #64748b",
+                              fontSize: "14px",
+                              fontWeight: 700,
+                              width: "155px",
+                            }}
+                          />
+                          <input
+                            type="text"
+                            value={draft.amount}
+                            onChange={(e) =>
+                              setKhataPaymentInputs((prev) => ({
+                                ...prev,
+                                [rec.id]: { ...draft, amount: e.target.value },
+                              }))
+                            }
+                            placeholder="مزید ریسیو رقم لکھیں"
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #64748b",
+                              fontSize: "14px",
+                              fontWeight: 700,
+                              width: "175px",
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddKhataInstallment(rec)}
+                            style={{
+                              padding: "8px 14px",
+                              borderRadius: "6px",
+                              border: "1px solid #14532d",
+                              backgroundColor: "#15803d",
+                              color: "#ffffff",
+                              cursor: "pointer",
+                              fontSize: "14px",
+                              fontWeight: 900,
+                              boxShadow: "0 2px 0 #14532d",
+                            }}
+                          >
+                            پیمنٹ جمع کریں
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openWhatsApp(rec.phone, buildCustomerBookingReceipt(rec))
+                            }
+                            style={{
+                              padding: "8px 14px",
+                              borderRadius: "6px",
+                              border: "1px solid #1e3a8a",
+                              backgroundColor: "#2563eb",
+                              color: "#ffffff",
+                              cursor: "pointer",
+                              fontSize: "14px",
+                              fontWeight: 900,
+                              boxShadow: "0 2px 0 #1e3a8a",
+                            }}
+                          >
+                            کھاتہ رسید واٹس ایپ
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div
+                style={{
+                  backgroundColor: "#ffffff",
+                  padding: "14px",
+                  borderRadius: "12px",
+                  marginBottom: "16px",
+                }}
+              >
+                <label
+                  htmlFor="record-search"
+                  style={{ display: "block", fontSize: "15px", fontWeight: 900, marginBottom: "6px" }}
+                >
+                  نام، موبائل نمبر یا بکنگ نمبر سے تلاش کریں
+                </label>
+                <input
+                  id="record-search"
+                  name="recordSearch"
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="مثلاً 14056، سلیم یا 03005324484..."
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #94a3b8",
+                    fontSize: "16px",
+                    fontWeight: 700,
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              <form
+                ref={formRef}
+                onSubmit={handleSaveRecord}
+                style={{
+                  backgroundColor: "#ffffff",
+                  padding: "16px",
+                  borderRadius: "12px",
+                  marginBottom: "18px",
+                }}
+              >
+                <h2 style={{ marginTop: 0, fontSize: "18px", fontWeight: 900, marginBottom: "12px" }}>
+                  {editingId ? "کسٹمر ریکارڈ ایڈٹ کریں" : "نیا کسٹمر اور ناپ محفوظ کریں"}
+                </h2>
 
                 <div
                   style={{
-                    marginTop: "12px",
-                    fontSize: "15px",
-                    color: "#0f172a",
-                    lineHeight: 1.8,
                     display: "flex",
                     flexDirection: "column",
-                    gap: "6px",
+                    gap: "12px",
                   }}
                 >
-                  {MEASUREMENT_STEPS.map((step, idx) => (
+                  {FORM_FIELDS.map((field, idx) => (
                     <div
-                      key={step.key}
+                      key={field.key}
                       style={{
                         display: "flex",
                         alignItems: "center",
-                        gap: "10px",
-                        padding: "4px 6px",
-                        borderBottom: "1px dashed #cbd5e1",
+                        gap: "12px",
+                        paddingBottom: "8px",
+                        borderBottom: "1px solid #e2e8f0",
+                        flexWrap: "wrap",
                       }}
                     >
-                      <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>
-                        {idx + 1}. {step.label}
-                      </span>
-                      <span
+                      <label
+                        htmlFor={`field-${field.key}`}
                         style={{
-                          flex: 1,
-                          borderBottom: "1.5px solid #334155",
-                          minWidth: "28px",
-                          transform: "translateY(2px)",
+                          minWidth: "220px",
+                          fontSize: "16px",
+                          fontWeight: 900,
+                          color: "#0f172a",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "8px",
                         }}
+                      >
+                        <span>
+                          {idx + 1}. {field.label}
+                        </span>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            width: "36px",
+                            borderBottom: `2px solid ${selectedTheme.primaryColor}`,
+                            transform: "translateY(2px)",
+                          }}
+                        />
+                      </label>
+
+                      <input
+                        id={`field-${field.key}`}
+                        name={field.key}
+                        type="text"
+                        value={form[field.key] || ""}
+                        onChange={(e) => handleFieldChange(field.key, e.target.value)}
+                        placeholder={field.hint}
+                        style={linedInputStyle}
                       />
-                      <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>
-                        {rec[step.key] || "-"}
-                      </span>
+
+                      {(field.key === "name" || field.key === "notes") && (
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+                          <button
+                            type="button"
+                            onClick={() => startVoiceInput(field.key as "name" | "notes", "ur-PK")}
+                            style={{
+                              padding: "7px 12px",
+                              borderRadius: "6px",
+                              border: "1px solid #14532d",
+                              backgroundColor:
+                                listeningField === `${field.key}-ur-PK` ? "#15803d" : "#16a34a",
+                              color: "#ffffff",
+                              cursor: "pointer",
+                              fontSize: "13px",
+                              fontWeight: 900,
+                            }}
+                          >
+                            {listeningField === `${field.key}-ur-PK` ? "سن رہا ہے (اردو)..." : "🎤 اردو"}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => startVoiceInput(field.key as "name" | "notes", "en-US")}
+                            style={{
+                              padding: "7px 12px",
+                              borderRadius: "6px",
+                              border: "1px solid #1e3a8a",
+                              backgroundColor:
+                                listeningField === `${field.key}-en-US` ? "#1d4ed8" : "#2563eb",
+                              color: "#ffffff",
+                              cursor: "pointer",
+                              fontSize: "13px",
+                              fontWeight: 900,
+                            }}
+                          >
+                            {listeningField === `${field.key}-en-US` ? "Listening (EN)..." : "🎤 English"}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
+
+                <div style={{ display: "flex", gap: "10px", marginTop: "16px", flexWrap: "wrap" }}>
+                  <button
+                    type="submit"
+                    style={{
+                      backgroundColor: selectedTheme.primaryColor,
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "11px 20px",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                      fontSize: "16px",
+                      fontWeight: 900,
+                    }}
+                  >
+                    {editingId ? "تبدیلی محفوظ کریں" : "ریکارڈ محفوظ کریں"}
+                  </button>
+
+                  {editingId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(null);
+                        setForm(emptyForm);
+                      }}
+                      style={{
+                        backgroundColor: "#475569",
+                        color: "#ffffff",
+                        border: "none",
+                        padding: "11px 18px",
+                        borderRadius: "8px",
+                        cursor: "pointer",
+                        fontSize: "15px",
+                        fontWeight: 900,
+                      }}
+                    >
+                      منسوخ کریں
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              <div style={{ display: "grid", gap: "12px" }}>
+                {filteredRecords.map((rec) => (
+                  <div
+                    key={rec.id}
+                    style={{
+                      backgroundColor: "#ffffff",
+                      borderRadius: "12px",
+                      padding: "14px",
+                      borderRight: `5px solid ${selectedTheme.primaryColor}`,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                      }}
+                    >
+                      <div>
+                        <strong style={{ fontSize: "18px", fontWeight: 900 }}>
+                          {rec.name || "بغیر نام"}
+                        </strong>{" "}
+                        <span style={{ color: "#334155", fontWeight: 700 }}>
+                          ({rec.phone || "نمبر موجود نہیں"})
+                        </span>
+                        <div style={{ fontSize: "13px", fontWeight: 700, color: "#475569" }}>
+                          بکنگ: {rec.bookingNo || "-"} • تاریخ: {rec.date || "-"} • کسٹمر ریسیو ڈیٹ:{" "}
+                          {rec.customerReceiveDate || "-"} • سوٹ: {rec.gaj || "-"} • کل رقم:{" "}
+                          {rec.totalAmount || "-"} • ریسیو منی: {rec.receivedMoney || "0"} •
+                          بیلنس: {rec.balanceAmount || "0"} • {rec.updatedAt}
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleEditRecord(rec)}
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid #581c87",
+                            backgroundColor: "#7e22ce",
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                            fontWeight: 900,
+                            boxShadow: "0 2px 0 #4c1d95",
+                          }}
+                        >
+                          ایڈٹ
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => printReceipt(rec)}
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid #9a3412",
+                            backgroundColor: "#ea580c",
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                            fontWeight: 900,
+                            boxShadow: "0 2px 0 #9a3412",
+                          }}
+                        >
+                          پرنٹ رسید
+                        </button>
+
+                        {/* کسٹمر کو صرف بکنگ، ریسیو ڈیٹ اور کھاتہ رسید (ناپ کے بغیر) */}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openWhatsApp(rec.phone, buildCustomerBookingReceipt(rec))
+                          }
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid #14532d",
+                            backgroundColor: "#16a34a",
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                            fontWeight: 900,
+                            boxShadow: "0 2px 0 #14532d",
+                          }}
+                        >
+                          کسٹمر رسید واٹس ایپ
+                        </button>
+
+                        {/* کسی بھی ایڈ کیے گئے نمبر پر مکمل ناپ کے ساتھ ڈائریکٹ واٹس ایپ */}
+                        <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
+                          <input
+                            type="tel"
+                            value={customTargetPhones[rec.id] || ""}
+                            onChange={(e) =>
+                              setCustomTargetPhones((prev) => ({
+                                ...prev,
+                                [rec.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="نمبر لکھیں (0300...)"
+                            style={{
+                              padding: "7px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #475569",
+                              backgroundColor: "#f8fafc",
+                              fontSize: "14px",
+                              fontWeight: 700,
+                              width: "165px",
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targetPhone = (customTargetPhones[rec.id] || "").trim();
+                              if (!targetPhone) {
+                                setStatusMessage("براہِ کرم پہلے وہ نمبر لکھیں جس پر واٹس ایپ بھیجنا ہے۔");
+                                return;
+                              }
+                              openWhatsApp(targetPhone, buildFullMeasurementMessage(rec));
+                            }}
+                            style={{
+                              padding: "8px 14px",
+                              borderRadius: "6px",
+                              border: "1px solid #1e3a8a",
+                              backgroundColor: "#2563eb",
+                              color: "#ffffff",
+                              cursor: "pointer",
+                              fontSize: "14px",
+                              fontWeight: 900,
+                              boxShadow: "0 2px 0 #1e3a8a",
+                            }}
+                          >
+                            اس نمبر پر واٹس ایپ
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRecord(rec)}
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid #7f1d1d",
+                            backgroundColor: "#dc2626",
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                            fontWeight: 900,
+                            boxShadow: "0 2px 0 #7f1d1d",
+                          }}
+                        >
+                          ڈیلیٹ کریں
+                        </button>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: "12px",
+                        fontSize: "16px",
+                        color: "#0f172a",
+                        lineHeight: 1.8,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px",
+                      }}
+                    >
+                      {MEASUREMENT_STEPS.map((step, idx) => (
+                        <div
+                          key={step.key}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            padding: "4px 6px",
+                            borderBottom: "1px dashed #cbd5e1",
+                          }}
+                        >
+                          <span style={{ fontWeight: 900, whiteSpace: "nowrap" }}>
+                            {idx + 1}. {step.label}
+                          </span>
+                          <span
+                            style={{
+                              flex: 1,
+                              borderBottom: "1.5px solid #334155",
+                              minWidth: "28px",
+                              transform: "translateY(2px)",
+                            }}
+                          />
+                          <span style={{ fontWeight: 900, whiteSpace: "nowrap" }}>
+                            {rec[step.key] || "-"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -1157,7 +1826,8 @@ const linedInputStyle: React.CSSProperties = {
   borderBottom: "2px solid #334155",
   borderRadius: "0",
   backgroundColor: "transparent",
-  fontSize: "15px",
+  fontSize: "16px",
+  fontWeight: 700,
   boxSizing: "border-box",
   outline: "none",
 };
