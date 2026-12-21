@@ -1507,7 +1507,8 @@ export default function TailorAppPage() {
                   >
                     <div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "42px" }}>
+                        {/* کندھا بازو کے بالکل سامنے */}
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "118px" }}>
                           <label htmlFor="field-kandha" style={{ fontWeight: 900, fontSize: "15px" }}>کندھا</label>
                           <input
                             id="field-kandha"
