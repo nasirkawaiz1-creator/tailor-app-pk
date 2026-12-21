@@ -1985,6 +1985,6 @@ const micBtnBlue: React.CSSProperties = {
   backgroundColor: "#2563eb",
   color: "#fff",
   cursor: "pointer",
-  fontWeight: 1200,
-  fontSize: "14px",
+  fontWeight: 200,
+  fontSize: "6px",
 };
