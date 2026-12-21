@@ -729,7 +729,6 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
-  // اصل ظفر ٹیلر پرچی کے عین مطابق پرنٹ رسید
   const printReceipt = (rec: TailorRecord) => {
     const receiptHtml = `
       <!DOCTYPE html>
@@ -1292,4 +1291,699 @@ export default function TailorAppPage() {
                                   borderBottom: "1px dashed #cbd5e1",
                                   display: "flex",
                                   justifyContent: "space-between",
-                                  flexWrap:
+                                  flexWrap: "wrap",
+                                  gap: "8px",
+                                }}
+                              >
+                                <span>
+                                  تاریخ: <strong>{h.date}</strong> ({h.note})
+                                </span>
+                                <span style={{ color: "#15803d" }}>
+                                  ریسیو: <strong>{h.received}</strong>
+                                </span>
+                                <span style={{ color: "#dc2626" }}>
+                                  بقایا بیلنس: <strong>{h.pending}</strong>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                          }}
+                        >
+                          <input
+                            type="text"
+                            value={draft.date}
+                            onChange={(e) =>
+                              setKhataPaymentInputs((prev) => ({
+                                ...prev,
+                                [rec.id]: { ...draft, date: e.target.value },
+                              }))
+                            }
+                            placeholder="تاریخ (مثلاً 16-12-2026)"
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #64748b",
+                              fontSize: "14px",
+                              fontWeight: 700,
+                              width: "155px",
+                            }}
+                          />
+                          <input
+                            type="text"
+                            value={draft.amount}
+                            onChange={(e) =>
+                              setKhataPaymentInputs((prev) => ({
+                                ...prev,
+                                [rec.id]: { ...draft, amount: e.target.value },
+                              }))
+                            }
+                            placeholder="مزید ریسیو رقم لکھیں"
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #64748b",
+                              fontSize: "14px",
+                              fontWeight: 700,
+                              width: "175px",
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddKhataInstallment(rec)}
+                            style={{
+                              padding: "8px 14px",
+                              borderRadius: "6px",
+                              border: "1px solid #14532d",
+                              backgroundColor: "#15803d",
+                              color: "#ffffff",
+                              cursor: "pointer",
+                              fontSize: "14px",
+                              fontWeight: 900,
+                              boxShadow: "0 2px 0 #14532d",
+                            }}
+                          >
+                            پیمنٹ جمع کریں
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openWhatsApp(rec.phone, buildCustomerBookingReceipt(rec))
+                            }
+                            style={{
+                              padding: "8px 14px",
+                              borderRadius: "6px",
+                              border: "1px solid #1e3a8a",
+                              backgroundColor: "#2563eb",
+                              color: "#ffffff",
+                              cursor: "pointer",
+                              fontSize: "14px",
+                              fontWeight: 900,
+                              boxShadow: "0 2px 0 #1e3a8a",
+                            }}
+                          >
+                            کسٹمر رسید واٹس ایپ
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div
+                style={{
+                  backgroundColor: "#ffffff",
+                  padding: "14px",
+                  borderRadius: "12px",
+                  marginBottom: "16px",
+                }}
+              >
+                <label
+                  htmlFor="record-search"
+                  style={{ display: "block", fontSize: "15px", fontWeight: 900, marginBottom: "6px" }}
+                >
+                  نام، موبائل نمبر یا بکنگ نمبر سے تلاش کریں
+                </label>
+                <input
+                  id="record-search"
+                  name="recordSearch"
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="مثلاً 14056، سلیم یا 03005324484..."
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #94a3b8",
+                    fontSize: "16px",
+                    fontWeight: 700,
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              <form
+                ref={formRef}
+                onSubmit={handleSaveRecord}
+                style={{
+                  backgroundColor: "#ffffff",
+                  padding: "16px",
+                  borderRadius: "14px",
+                  border: "2px solid #0f172a",
+                  marginBottom: "18px",
+                }}
+              >
+                <h2 style={{ marginTop: 0, fontSize: "18px", fontWeight: 900, marginBottom: "12px" }}>
+                  {editingId ? "کسٹمر ریکارڈ ایڈٹ کریں" : "نیا کسٹمر اور ناپ (پرچی لے آؤٹ)"}
+                </h2>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    border: "1.5px solid #0f172a",
+                    borderRadius: "10px",
+                    overflow: "hidden",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <div style={{ padding: "10px", borderLeft: "1.5px solid #0f172a", display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <label htmlFor="field-bookingNo" style={{ fontWeight: 900 }}>بکنگ نمبر</label>
+                      <input id="field-bookingNo" type="text" value={form.bookingNo} onChange={(e) => handleFieldChange("bookingNo", e.target.value)} placeholder="14056" style={shortBoxInput} />
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <label htmlFor="field-name" style={{ fontWeight: 900 }}>نام</label>
+                      <div style={{ display: "flex", gap: "4px", alignItems: "center", flexWrap: "wrap" }}>
+                        <input id="field-name" type="text" value={form.name} onChange={(e) => handleFieldChange("name", e.target.value)} placeholder="کسٹمر کا نام" style={shortBoxInput} />
+                        <button type="button" onClick={() => startVoiceInput("name", "ur-PK")} style={micBtn}>🎤 اردو</button>
+                        <button type="button" onClick={() => startVoiceInput("name", "en-US")} style={micBtnBlue}>🎤 EN</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ padding: "10px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <label htmlFor="field-date" style={{ fontWeight: 900 }}>آرڈر ریسیو ڈیٹ</label>
+                      <input id="field-date" type="text" value={form.date} onChange={(e) => handleFieldChange("date", e.target.value)} placeholder="21-12-2026" style={shortBoxInput} />
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <label htmlFor="field-phone" style={{ fontWeight: 900 }}>موبائل نمبر</label>
+                      <input id="field-phone" type="text" value={form.phone} onChange={(e) => handleFieldChange("phone", e.target.value)} placeholder="0300..." style={shortBoxInput} />
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  dir="ltr"
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "46% 54%",
+                    border: "2px solid #000",
+                    borderRadius: "12px",
+                    overflow: "hidden",
+                    backgroundColor: "#fff",
+                  }}
+                >
+                  <div
+                    dir="rtl"
+                    style={{
+                      borderRight: "2px dotted #000",
+                      padding: "12px",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "42px" }}>
+                          <label htmlFor="field-kandha" style={{ fontWeight: 900, fontSize: "15px" }}>کندھا</label>
+                          <input
+                            id="field-kandha"
+                            type="text"
+                            value={form.kandha}
+                            onChange={(e) => handleFieldChange("kandha", e.target.value)}
+                            style={{ ...shortBoxInput, width: "68px" }}
+                          />
+                        </div>
+
+                        <div style={{ backgroundColor: "#000", color: "#fff", padding: "5px 18px", borderRadius: "4px", fontWeight: 900, fontSize: "18px" }}>
+                          ظفر ٹیلر
+                        </div>
+                      </div>
+
+                      <div style={{ marginTop: "18px", border: "1.5px solid #334155", borderRadius: "8px", padding: "10px", backgroundColor: "#f8fafc" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", flexWrap: "wrap", marginBottom: "6px" }}>
+                          <label htmlFor="field-notes" style={{ fontWeight: 900, fontSize: "15px" }}>نوٹ</label>
+                          <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              onClick={() => startVoiceInput("notes", "ur-PK")}
+                              style={micBtn}
+                            >
+                              {listeningField === "notes-ur-PK" ? "سن رہا ہے..." : "🎤 اردو"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startVoiceInput("notes", "en-US")}
+                              style={micBtnBlue}
+                            >
+                              {listeningField === "notes-en-US" ? "Listening..." : "🎤 EN"}
+                            </button>
+                          </div>
+                        </div>
+                        <textarea
+                          id="field-notes"
+                          rows={4}
+                          value={form.notes}
+                          onChange={(e) => handleFieldChange("notes", e.target.value)}
+                          placeholder="یہاں نوٹ لکھیں یا مائیک سے بولیں..."
+                          style={{
+                            width: "100%",
+                            padding: "8px",
+                            borderRadius: "6px",
+                            border: "1px solid #94a3b8",
+                            backgroundColor: "#fff",
+                            fontSize: "14px",
+                            fontWeight: 700,
+                            resize: "vertical",
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ borderTop: "2px dotted #000", paddingTop: "10px", marginTop: "22px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                      {[
+                        ["shalwarDamans", "شلوار گھیرا"],
+                        ["cuffWidth", "کف چوڑائی"],
+                        ["pattiWidth", "پٹی چوڑائی"],
+                        ["frontPocket", "سامنے پاکٹ"],
+                        ["sidePocket", "سائیڈ پاکٹ"],
+                      ].map(([key, label]) => (
+                        <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <label htmlFor={`field-${key}`} style={{ fontWeight: 900 }}>{label}</label>
+                          <input
+                            id={`field-${key}`}
+                            type="text"
+                            value={form[key as keyof typeof emptyForm] || ""}
+                            onChange={(e) => handleFieldChange(key as keyof typeof emptyForm, e.target.value)}
+                            style={shortBoxInput}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div
+                    dir="rtl"
+                    style={{
+                      padding: "12px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "9px",
+                    }}
+                  >
+                    {[
+                      ["gaj", "سوٹ", "1 سوٹ"],
+                      ["customerReceiveDate", "ڈیلیوری ڈیٹ", "28-12-2026"],
+                      ["qameezLength", "لمبائی قمیض", "انچ"],
+                      ["sleeve", "بازو", "انچ"],
+                      ["shoulder", "تیرہ", "انچ"],
+                      ["collarOrNeck", "گلا", "بین / کالر"],
+                      ["chest", "چھاتی", "انچ"],
+                      ["waist", "کمر", "انچ"],
+                      ["damans", "گھیرا", "انچ"],
+                      ["ban", "بین", "سائز"],
+                    ].map(([key, label, hint]) => (
+                      <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <label htmlFor={`field-${key}`} style={{ fontWeight: 900 }}>{label}</label>
+                        <input
+                          id={`field-${key}`}
+                          type="text"
+                          value={form[key as keyof typeof emptyForm] || ""}
+                          onChange={(e) => handleFieldChange(key as keyof typeof emptyForm, e.target.value)}
+                          placeholder={hint}
+                          style={shortBoxInput}
+                        />
+                      </div>
+                    ))}
+
+                    <div style={{ borderTop: "2px dotted #000", paddingTop: "10px", marginTop: "8px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                      {[
+                        ["shalwarLength", "شلوار لمبائی"],
+                        ["pancha", "پائنچہ"],
+                        ["shalwarPocket", "شلوار پاکٹ"],
+                      ].map(([key, label]) => (
+                        <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <label htmlFor={`field-${key}`} style={{ fontWeight: 900 }}>{label}</label>
+                          <input
+                            id={`field-${key}`}
+                            type="text"
+                            value={form[key as keyof typeof emptyForm] || ""}
+                            onChange={(e) => handleFieldChange(key as keyof typeof emptyForm, e.target.value)}
+                            style={shortBoxInput}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px", marginTop: "12px" }}>
+                  <input type="text" value={form.totalAmount || ""} onChange={(e) => handleFieldChange("totalAmount", e.target.value)} placeholder="ٹوٹل بل اماؤنٹ (مثلاً 10000)" style={fullBoxInput} />
+                  <input type="text" value={form.receivedMoney || ""} onChange={(e) => handleFieldChange("receivedMoney", e.target.value)} placeholder="ایڈوانس / ریسیو رقم (مثلاً 6000)" style={fullBoxInput} />
+                  <input type="text" value={form.balanceAmount || ""} onChange={(e) => handleFieldChange("balanceAmount", e.target.value)} placeholder="بقایا بیلنس" style={fullBoxInput} />
+                </div>
+
+                {formAutoCalculation.hasCalculated && (
+                  <div
+                    style={{
+                      marginTop: "14px",
+                      padding: "12px 14px",
+                      borderRadius: "10px",
+                      backgroundColor: "#f8fafc",
+                      border: "2px solid #334155",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "12px",
+                      fontSize: "15px",
+                      fontWeight: 900,
+                    }}
+                  >
+                    <span>ٹوٹل بل: {parseAmountNumber(form.totalAmount).toLocaleString()}</span>
+                    <span style={{ color: "#15803d" }}>
+                      ریسیو رقم: {parseAmountNumber(form.receivedMoney).toLocaleString()}
+                    </span>
+                    <span style={{ color: "#dc2626" }}>
+                      بقایا بیلنس: {formAutoCalculation.calculatedBalance.toLocaleString()}
+                    </span>
+                  </div>
+                )}
+
+                <div style={{ display: "flex", gap: "10px", marginTop: "16px", flexWrap: "wrap" }}>
+                  <button
+                    type="submit"
+                    style={{
+                      backgroundColor: selectedTheme.primaryColor,
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "11px 20px",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                      fontSize: "16px",
+                      fontWeight: 900,
+                    }}
+                  >
+                    {editingId ? "تبدیلی محفوظ کریں" : "ریکارڈ محفوظ کریں"}
+                  </button>
+
+                  {editingId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(null);
+                        setForm(emptyForm);
+                      }}
+                      style={{
+                        backgroundColor: "#475569",
+                        color: "#ffffff",
+                        border: "none",
+                        padding: "11px 18px",
+                        borderRadius: "8px",
+                        cursor: "pointer",
+                        fontSize: "15px",
+                        fontWeight: 900,
+                      }}
+                    >
+                      منسوخ کریں
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              <div style={{ display: "grid", gap: "12px" }}>
+                {filteredRecords.map((rec) => (
+                  <div
+                    key={rec.id}
+                    style={{
+                      backgroundColor: "#ffffff",
+                      borderRadius: "12px",
+                      padding: "14px",
+                      borderRight: `5px solid ${selectedTheme.primaryColor}`,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                      }}
+                    >
+                      <div>
+                        <strong style={{ fontSize: "18px", fontWeight: 900 }}>
+                          {rec.name || "بغیر نام"}
+                        </strong>{" "}
+                        <span style={{ color: "#334155", fontWeight: 700 }}>
+                          ({rec.phone || "نمبر موجود نہیں"})
+                        </span>
+                        <div style={{ fontSize: "13px", fontWeight: 700, color: "#475569" }}>
+                          بکنگ: {rec.bookingNo || "-"} • آرڈر ریسیو ڈیٹ: {rec.date || "-"} •
+                          ڈیلیوری ڈیٹ: {rec.customerReceiveDate || "-"} • سوٹ: {rec.gaj || "-"} •
+                          ٹوٹل بل: {rec.totalAmount || "-"} • ریسیو: {rec.receivedMoney || "0"} •
+                          بقایا بیلنس: {rec.balanceAmount || "0"} • {rec.updatedAt}
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleEditRecord(rec)}
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid #581c87",
+                            backgroundColor: "#7e22ce",
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                            fontWeight: 900,
+                            boxShadow: "0 2px 0 #4c1d95",
+                          }}
+                        >
+                          ایڈٹ
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => printReceipt(rec)}
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid #9a3412",
+                            backgroundColor: "#ea580c",
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                            fontWeight: 900,
+                            boxShadow: "0 2px 0 #9a3412",
+                          }}
+                        >
+                          پرنٹ رسید
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openWhatsApp(rec.phone, buildCustomerBookingReceipt(rec))
+                          }
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid #14532d",
+                            backgroundColor: "#16a34a",
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                            fontWeight: 900,
+                            boxShadow: "0 2px 0 #14532d",
+                          }}
+                        >
+                          کسٹمر رسید واٹس ایپ
+                        </button>
+
+                        <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
+                          <input
+                            type="tel"
+                            value={customTargetPhones[rec.id] || ""}
+                            onChange={(e) =>
+                              setCustomTargetPhones((prev) => ({
+                                ...prev,
+                                [rec.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="نمبر لکھیں (0300...)"
+                            style={{
+                              padding: "7px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #475569",
+                              backgroundColor: "#f8fafc",
+                              fontSize: "14px",
+                              fontWeight: 700,
+                              width: "165px",
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targetPhone = (customTargetPhones[rec.id] || "").trim();
+                              if (!targetPhone) {
+                                setStatusMessage("براہِ کرم پہلے وہ نمبر لکھیں جس پر واٹس ایپ بھیجنا ہے۔");
+                                return;
+                              }
+                              openWhatsApp(targetPhone, buildFullMeasurementMessage(rec));
+                            }}
+                            style={{
+                              padding: "8px 14px",
+                              borderRadius: "6px",
+                              border: "1px solid #1e3a8a",
+                              backgroundColor: "#2563eb",
+                              color: "#ffffff",
+                              cursor: "pointer",
+                              fontSize: "14px",
+                              fontWeight: 900,
+                              boxShadow: "0 2px 0 #1e3a8a",
+                            }}
+                          >
+                            اس نمبر پر واٹس ایپ
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRecord(rec)}
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid #7f1d1d",
+                            backgroundColor: "#dc2626",
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                            fontWeight: 900,
+                            boxShadow: "0 2px 0 #7f1d1d",
+                          }}
+                        >
+                          ڈیلیٹ کریں
+                        </button>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: "12px",
+                        fontSize: "16px",
+                        color: "#0f172a",
+                        lineHeight: 1.8,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px",
+                      }}
+                    >
+                      {MEASUREMENT_STEPS.map((step, idx) => (
+                        <div
+                          key={step.key}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            padding: "4px 6px",
+                            borderBottom: "1px dashed #cbd5e1",
+                          }}
+                        >
+                          <span style={{ fontWeight: 900, whiteSpace: "nowrap" }}>
+                            {idx + 1}. {step.label}
+                          </span>
+                          <span
+                            style={{
+                              flex: 1,
+                              borderBottom: "1.5px solid #334155",
+                              minWidth: "28px",
+                              transform: "translateY(2px)",
+                            }}
+                          />
+                          <span style={{ fontWeight: 900, whiteSpace: "nowrap" }}>
+                            {rec[step.key] || "-"}
+                          </span>
+                        </div>
+                      ))}
+
+                      <div
+                        style={{
+                          marginTop: "6px",
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          backgroundColor: "#f8fafc",
+                          border: "1px solid #cbd5e1",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          flexWrap: "wrap",
+                          gap: "10px",
+                          fontSize: "15px",
+                          fontWeight: 900,
+                        }}
+                      >
+                        <span>ٹوٹل بل: {rec.totalAmount || "-"}</span>
+                        <span style={{ color: "#15803d" }}>
+                          ریسیو رقم: {rec.receivedMoney || "0"}
+                        </span>
+                        <span style={{ color: "#dc2626" }}>
+                          بقایا بیلنس: {rec.balanceAmount || "0"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const shortBoxInput: React.CSSProperties = {
+  width: "120px",
+  padding: "4px 6px",
+  border: "none",
+  borderBottom: "1.5px solid #0f172a",
+  backgroundColor: "transparent",
+  fontSize: "15px",
+  fontWeight: 700,
+  textAlign: "center",
+  outline: "none",
+};
+
+const fullBoxInput: React.CSSProperties = {
+  padding: "8px 10px",
+  borderRadius: "8px",
+  border: "1px solid #64748b",
+  fontSize: "15px",
+  fontWeight: 700,
+};
+
+const micBtn: React.CSSProperties = {
+  padding: "6px 10px",
+  borderRadius: "6px",
+  border: "none",
+  backgroundColor: "#16a34a",
+  color: "#fff",
+  cursor: "pointer",
+  fontWeight: 900,
+  fontSize: "12px",
+};
+
+const micBtnBlue: React.CSSProperties = {
+  padding: "6px 10px",
+  borderRadius: "6px",
+  border: "none",
+  backgroundColor: "#2563eb",
+  color: "#fff",
+  cursor: "pointer",
+  fontWeight: 900,
+  fontSize: "12px",
+};
