@@ -18,7 +18,6 @@ type TailorRecord = {
   id: string;
   bookingNo: string;
   date: string; // آرڈر ریسیو ڈیٹ
-  customerReceiveDate: string; // ڈیلیوری ڈیٹ
   name: string;
   phone: string;
   gaj: string; // سوٹ
@@ -34,6 +33,7 @@ type TailorRecord = {
   waist: string;
   kandha: string;
   damans: string;
+  collarOption?: string; // بین کے اوپر کالر آپشن
   ban?: string; // بین (گھیرا کے نیچے)
   shalwarLength: string;
   shalwarDamans: string;
@@ -125,7 +125,6 @@ const SHOP_THEMES: ShopTheme[] = [
 const emptyForm: Omit<TailorRecord, "id" | "updatedAt" | "khataHistory"> = {
   bookingNo: "",
   date: "",
-  customerReceiveDate: "",
   name: "",
   phone: "",
   gaj: "",
@@ -140,6 +139,7 @@ const emptyForm: Omit<TailorRecord, "id" | "updatedAt" | "khataHistory"> = {
   waist: "",
   kandha: "",
   damans: "",
+  collarOption: "",
   ban: "",
   shalwarLength: "",
   shalwarDamans: "",
@@ -157,7 +157,6 @@ const MEASUREMENT_STEPS: Array<{
   label: string;
 }> = [
   { key: "gaj", label: "سوٹ" },
-  { key: "customerReceiveDate", label: "ڈیلیوری ڈیٹ" },
   { key: "qameezLength", label: "لمبائی قمیض" },
   { key: "sleeve", label: "بازو" },
   { key: "kandha", label: "کندھا" },
@@ -166,8 +165,9 @@ const MEASUREMENT_STEPS: Array<{
   { key: "chest", label: "چھاتی" },
   { key: "waist", label: "کمر" },
   { key: "damans", label: "گھیرا" },
-  { key: "shalwarDamans", label: "شلوار گھیرا" },
+  { key: "collarOption", label: "کالر" },
   { key: "ban", label: "بین" },
+  { key: "shalwarDamans", label: "شلوار گھیرا" },
   { key: "shalwarLength", label: "شلوار لمبائی" },
   { key: "pancha", label: "پائنچہ" },
   { key: "shalwarPocket", label: "شلوار پاکٹ" },
@@ -545,7 +545,7 @@ export default function TailorAppPage() {
       };
       nextList = records.map((item) => (item.id === editingId ? saved : item));
       setEditingId(null);
-      setStatusMessage("کسٹمر کا ناپ، کھاتہ اور ریکارڈ محفوظ ہو گیا ہے۔ یہ آپ کے ڈیلیٹ کرنے تک ختم نہیں ہوگا۔");
+      setStatusMessage("کسٹمر کا ناپ، کھاتہ اور ریکارڈ محفوظ ہو گیا ہے۔");
     } else {
       const initialHistory: KhataEntry[] = hasPaymentInfo
         ? [
@@ -566,7 +566,7 @@ export default function TailorAppPage() {
         updatedAt: "ابھی محفوظ ہوا",
       };
       nextList = [saved, ...records];
-      setStatusMessage("نیا کسٹمر ریکارڈ اور کھاتہ محفوظ ہو گیا ہے۔ ریفریش کرنے سے یہ ختم نہیں ہوگا۔");
+      setStatusMessage("نیا کسٹمر ریکارڈ اور کھاتہ محفوظ ہو گیا ہے۔");
     }
 
     setRecords(nextList);
@@ -629,7 +629,6 @@ export default function TailorAppPage() {
     setForm({
       bookingNo: rec.bookingNo,
       date: rec.date,
-      customerReceiveDate: rec.customerReceiveDate,
       name: rec.name,
       phone: rec.phone,
       gaj: rec.gaj,
@@ -644,6 +643,7 @@ export default function TailorAppPage() {
       waist: rec.waist,
       kandha: rec.kandha,
       damans: rec.damans,
+      collarOption: rec.collarOption || "",
       ban: rec.ban || "",
       shalwarLength: rec.shalwarLength,
       shalwarDamans: rec.shalwarDamans,
@@ -680,7 +680,6 @@ export default function TailorAppPage() {
 
   const buildCustomerBookingReceipt = (rec: TailorRecord) => {
     const orderReceivedDate = rec.date || getTodayFormatted();
-    const deliveryDate = rec.customerReceiveDate || "-";
     const totalBill = rec.totalAmount || "-";
     const advanceReceived = rec.receivedMoney || "0";
     const pendingBalance = rec.balanceAmount || "0";
@@ -693,12 +692,11 @@ export default function TailorAppPage() {
       `کسٹمر: ${rec.name || "-"}`,
       rec.bookingNo ? `بکنگ / سوٹ نمبر: ${rec.bookingNo}` : "",
       rec.gaj ? `سوٹ: ${rec.gaj}` : "",
-      `1. آرڈر ریسیو ڈیٹ: ${orderReceivedDate}`,
-      `2. ڈیلیوری ڈیٹ: ${deliveryDate}`,
-      `3. ٹوٹل بل اماؤنٹ: ${totalBill}`,
-      `4. ایڈوانس / ریسیو رقم: ${advanceReceived}`,
-      `5. بقایا بیلنس (پینڈنگ پیمنٹ): ${pendingBalance}`,
-      "آپ کا آرڈر بک کر لیا گیا ہے۔ براہِ کرم مقررہ ڈیلیوری ڈیٹ پر تشریف لائیں اور بقایا بیلنس ادا کر کے اپنا سوٹ وصول کریں۔ شکریہ!",
+      `آرڈر ریسیو ڈیٹ: ${orderReceivedDate}`,
+      `ٹوٹل بل اماؤنٹ: ${totalBill}`,
+      `ایڈوانس / ریسیو رقم: ${advanceReceived}`,
+      `بقایا بیلنس (پینڈنگ پیمنٹ): ${pendingBalance}`,
+      "آپ کا سوٹ تیار ہو گیا ہے۔ براہِ کرم تشریف لا کر اپنا سوٹ وصول کریں۔ شکریہ!",
     ]
       .filter(Boolean)
       .join("\n");
@@ -712,9 +710,7 @@ export default function TailorAppPage() {
       `${selectedTheme.address}`,
       rec.bookingNo ? `بکنگ نمبر ──── ${rec.bookingNo}` : "",
       rec.date ? `آرڈر ریسیو ڈیٹ ──── ${rec.date}` : "",
-      rec.customerReceiveDate ? `ڈیلیوری ڈیٹ ──── ${rec.customerReceiveDate}` : "",
       `کسٹمر ──── ${rec.name || "-"} | موبائل ──── ${rec.phone || "-"}`,
-      `سوٹ ──── ${rec.gaj || "-"}`,
       ...MEASUREMENT_STEPS.map(
         (step, idx) => `${idx + 1}. ${step.label} ──── ${rec[step.key] || "-"}`
       ),
@@ -731,7 +727,7 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
-  // پرنٹ رسید — مین پیج کے بالکل عین مطابق سی ایس ایس اور لے آؤٹ (کندھا بازو کے عین سامنے)
+  // پرنٹ رسید — ڈیلیوری ڈیٹ ختم، بین کے اوپر کالر، بازو کے سامنے کندھا
   const printReceipt = (rec: TailorRecord) => {
     const safe = (v?: string) =>
       String(v || "")
@@ -772,13 +768,8 @@ export default function TailorAppPage() {
             grid-template-columns: 1fr 1fr;
             border-bottom: 2px solid #222222;
           }
-          .hdr-col-r {
-            padding: 10px 14px;
-            border-left: 2px solid #222222;
-          }
-          .hdr-col-l {
-            padding: 10px 14px;
-          }
+          .hdr-col-r { padding: 10px 14px; border-left: 2px solid #222222; }
+          .hdr-col-l { padding: 10px 14px; }
           .row {
             display: flex;
             align-items: center;
@@ -788,12 +779,7 @@ export default function TailorAppPage() {
             font-size: 14px;
           }
           .row:last-child { margin-bottom: 0; }
-          .lbl {
-            min-width: 96px;
-            font-weight: 900;
-            white-space: nowrap;
-            color: #0f172a;
-          }
+          .lbl { min-width: 96px; font-weight: 900; white-space: nowrap; color: #0f172a; }
           .val {
             flex: 1;
             min-width: 70px;
@@ -808,10 +794,7 @@ export default function TailorAppPage() {
             grid-template-columns: 1fr 1fr;
             border-bottom: 2px solid #222222;
           }
-          .col-r {
-            padding: 12px 14px;
-            border-left: 2px dotted #222222;
-          }
+          .col-r { padding: 12px 14px; border-left: 2px dotted #222222; }
           .col-l {
             padding: 12px 14px;
             display: flex;
@@ -828,9 +811,7 @@ export default function TailorAppPage() {
             font-weight: 900;
             margin-bottom: 8px;
           }
-          .kandha-spacer {
-            height: 80px;
-          }
+          .kandha-spacer { height: 42px; }
           .note-box {
             border: 1.5px solid #222222;
             border-radius: 8px;
@@ -848,10 +829,7 @@ export default function TailorAppPage() {
             border-bottom: 1px dashed #cbd5e1;
             padding-bottom: 4px;
           }
-          .sep {
-            border-top: 2px dashed #222222;
-            margin: 8px 0;
-          }
+          .sep { border-top: 2px dashed #222222; margin: 8px 0; }
           .ftr {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
@@ -878,7 +856,6 @@ export default function TailorAppPage() {
           <div class="body">
             <div class="col-r">
               <div class="row"><span class="lbl">سوٹ</span><span class="val">${safe(rec.gaj)}</span></div>
-              <div class="row"><span class="lbl">ڈیلیوری ڈیٹ</span><span class="val">${safe(rec.customerReceiveDate)}</span></div>
               <div class="row"><span class="lbl">لمبائی قمیض</span><span class="val">${safe(rec.qameezLength)}</span></div>
               <div class="row"><span class="lbl">بازو</span><span class="val">${safe(rec.sleeve)}</span></div>
               <div class="row"><span class="lbl">تیرہ</span><span class="val">${safe(rec.shoulder)}</span></div>
@@ -886,6 +863,7 @@ export default function TailorAppPage() {
               <div class="row"><span class="lbl">چھاتی</span><span class="val">${safe(rec.chest)}</span></div>
               <div class="row"><span class="lbl">کمر</span><span class="val">${safe(rec.waist)}</span></div>
               <div class="row"><span class="lbl">گھیرا</span><span class="val">${safe(rec.damans)}</span></div>
+              <div class="row"><span class="lbl">کالر</span><span class="val">${safe(rec.collarOption)}</span></div>
               <div class="row"><span class="lbl">بین</span><span class="val">${safe(rec.ban)}</span></div>
               <div class="sep"></div>
               <div class="row"><span class="lbl">شلوار لمبائی</span><span class="val">${safe(rec.shalwarLength)}</span></div>
@@ -958,13 +936,7 @@ export default function TailorAppPage() {
           fontFamily: "'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, sans-serif",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundColor: "rgba(6, 78, 59, 0.52)",
-          }}
-        />
+        <div style={{ position: "absolute", inset: 0, backgroundColor: "rgba(6, 78, 59, 0.52)" }} />
 
         <form
           onSubmit={handleUnlock}
@@ -987,9 +959,7 @@ export default function TailorAppPage() {
             <p style={{ margin: "0 0 2px", fontSize: "12px", color: "#475569" }}>
               {SHOP_INFO.subtitle}
             </p>
-            <p style={{ margin: 0, fontSize: "11px", color: "#64748b" }}>
-              {SHOP_INFO.address}
-            </p>
+            <p style={{ margin: 0, fontSize: "11px", color: "#64748b" }}>{SHOP_INFO.address}</p>
           </div>
 
           <div dir="rtl">
@@ -1071,15 +1041,7 @@ export default function TailorAppPage() {
             marginBottom: "16px",
           }}
         >
-          <div
-            dir="ltr"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              textAlign: "left",
-            }}
-          >
+          <div dir="ltr" style={{ display: "flex", alignItems: "center", gap: "12px", textAlign: "left" }}>
             <img
               src={selectedTheme.ownerImage}
               alt={selectedTheme.shopName}
@@ -1093,22 +1055,15 @@ export default function TailorAppPage() {
               }}
             />
             <div>
-              <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 900 }}>
-                {selectedTheme.shopName}
-              </h1>
+              <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 900 }}>{selectedTheme.shopName}</h1>
               <p style={{ margin: "4px 0 0", fontSize: "13px", fontWeight: 700, opacity: 0.95 }}>
                 {selectedTheme.subtitle}
               </p>
-              <p style={{ margin: "2px 0 0", fontSize: "12px", opacity: 0.9 }}>
-                {selectedTheme.address}
-              </p>
+              <p style={{ margin: "2px 0 0", fontSize: "12px", opacity: 0.9 }}>{selectedTheme.address}</p>
             </div>
           </div>
 
-          <div
-            dir="rtl"
-            style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}
-          >
+          <div dir="rtl" style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
             <button
               type="button"
               onClick={() => setActiveTab("records")}
@@ -1324,8 +1279,7 @@ export default function TailorAppPage() {
                               {rec.name || "بغیر نام"} ({rec.phone || "نمبر نہیں"})
                             </div>
                             <div style={{ fontSize: "14px", fontWeight: 700, color: "#475569" }}>
-                              بکنگ نمبر: {rec.bookingNo || "-"} • آرڈر ریسیو ڈیٹ: {rec.date || "-"} •
-                              ڈیلیوری ڈیٹ: {rec.customerReceiveDate || "-"} • سوٹ: {rec.gaj || "-"}
+                              سوٹ: {rec.gaj || "-"} • آرڈر ریسیو ڈیٹ: {rec.date || "-"}
                             </div>
                           </div>
 
@@ -1383,14 +1337,7 @@ export default function TailorAppPage() {
                           </div>
                         )}
 
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: "8px",
-                            flexWrap: "wrap",
-                            alignItems: "center",
-                          }}
-                        >
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
                           <input
                             type="text"
                             value={draft.date}
@@ -1400,7 +1347,7 @@ export default function TailorAppPage() {
                                 [rec.id]: { ...draft, date: e.target.value },
                               }))
                             }
-                            placeholder="تاریخ (مثلاً 16-12-2026)"
+                            placeholder="تاریخ (مثلاً 22-12-2026)"
                             style={smallInputStyle(155)}
                           />
                           <input
@@ -1458,7 +1405,7 @@ export default function TailorAppPage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="مثلاً 14056، سلیم یا 03005324484..."
+                  placeholder="مثلاً 14024، سلیم یا 03005324484..."
                   style={{
                     width: "100%",
                     padding: "10px 12px",
@@ -1496,7 +1443,7 @@ export default function TailorAppPage() {
                         type="text"
                         value={form.bookingNo}
                         onChange={(e) => handleFieldChange("bookingNo", e.target.value)}
-                        placeholder="مثلاً 14056"
+                        placeholder="مثلاً 14024"
                         style={slipValStyle}
                       />
                     </div>
@@ -1533,7 +1480,7 @@ export default function TailorAppPage() {
                         type="text"
                         value={form.date}
                         onChange={(e) => handleFieldChange("date", e.target.value)}
-                        placeholder="مثلاً 16-12-2026"
+                        placeholder="مثلاً 22-12-2026"
                         style={slipValStyle}
                       />
                     </div>
@@ -1565,16 +1512,6 @@ export default function TailorAppPage() {
                         value={form.gaj}
                         onChange={(e) => handleFieldChange("gaj", e.target.value)}
                         placeholder="مثلاً 1 سوٹ"
-                        style={slipValStyle}
-                      />
-                    </div>
-                    <div style={slipRowStyle}>
-                      <span style={slipLblStyle}>ڈیلیوری ڈیٹ</span>
-                      <input
-                        type="text"
-                        value={form.customerReceiveDate}
-                        onChange={(e) => handleFieldChange("customerReceiveDate", e.target.value)}
-                        placeholder="مثلاً 23-12-2026"
                         style={slipValStyle}
                       />
                     </div>
@@ -1649,6 +1586,22 @@ export default function TailorAppPage() {
                       />
                     </div>
                     <div style={slipRowStyle}>
+                      <span style={slipLblStyle}>کالر</span>
+                      <input
+                        type="text"
+                        list="collar-presets"
+                        value={form.collarOption || ""}
+                        onChange={(e) => handleFieldChange("collarOption", e.target.value)}
+                        placeholder="کالر / چاک کالر / سائز"
+                        style={slipValStyle}
+                      />
+                      <datalist id="collar-presets">
+                        <option value="کالر" />
+                        <option value="چاک کالر" />
+                        <option value="بین کالر" />
+                      </datalist>
+                    </div>
+                    <div style={slipRowStyle}>
                       <span style={slipLblStyle}>بین</span>
                       <input
                         type="text"
@@ -1717,15 +1670,9 @@ export default function TailorAppPage() {
                         ظفر ٹیلر
                       </div>
 
-                      <div style={{ height: "78px" }} />
+                      <div style={{ height: "40px" }} />
 
-                      <div
-                        style={{
-                          ...slipRowStyle,
-                          minHeight: "36px",
-                          marginBottom: "10px",
-                        }}
-                      >
+                      <div style={{ ...slipRowStyle, minHeight: "36px", marginBottom: "10px" }}>
                         <span style={slipLblStyle}>کندھا</span>
                         <input
                           type="text"
@@ -1978,10 +1925,9 @@ export default function TailorAppPage() {
                           ({rec.phone || "نمبر موجود نہیں"})
                         </span>
                         <div style={{ fontSize: "13px", fontWeight: 700, color: "#475569" }}>
-                          بکنگ: {rec.bookingNo || "-"} • آرڈر ریسیو ڈیٹ: {rec.date || "-"} •
-                          ڈیلیوری ڈیٹ: {rec.customerReceiveDate || "-"} • سوٹ: {rec.gaj || "-"} •
-                          ٹوٹل بل: {rec.totalAmount || "-"} • ریسیو: {rec.receivedMoney || "0"} •
-                          بقایا بیلنس: {rec.balanceAmount || "0"} • {rec.updatedAt}
+                          سوٹ: {rec.gaj || "-"} • ٹوٹل بل: {rec.totalAmount || "-"} • ریسیو:{" "}
+                          {rec.receivedMoney || "0"} • بقایا بیلنس: {rec.balanceAmount || "0"} •{" "}
+                          {rec.updatedAt}
                         </div>
                       </div>
 
