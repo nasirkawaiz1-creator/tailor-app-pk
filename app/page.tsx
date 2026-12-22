@@ -2126,4 +2126,3 @@ function pillStyle(bg: string, color: string): React.CSSProperties {
     fontWeight: 900,
   };
 }
-```[cite: 5, 6, 7]
