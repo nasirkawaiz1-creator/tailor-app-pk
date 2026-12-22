@@ -731,183 +731,210 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
-  // پرنٹ رسید — بازو کے سامنے کندھا اور گھیرا کے سامنے شلوار گھیرا
+  // پرنٹ رسید — مین پیج کے بالکل عین مطابق سی ایس ایس اور لے آؤٹ
   const printReceipt = (rec: TailorRecord) => {
+    const safe = (v?: string) =>
+      String(v || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
     const receiptHtml = `
       <!DOCTYPE html>
       <html lang="ur" dir="rtl">
       <head>
         <meta charset="UTF-8" />
-        <title>Receipt - ${rec.bookingNo || rec.name || "Zafar Tailor"}</title>
+        <title>Receipt - ${safe(rec.bookingNo || rec.name || "Zafar Tailor")}</title>
         <style>
           @page { size: A4; margin: 10mm; }
           * { box-sizing: border-box; }
           body {
-            font-family: 'Noto Nastaliq Urdu', Tahoma, Arial, sans-serif;
             margin: 0;
-            padding: 8px;
-            color: #111;
-            background: #fff;
+            padding: 12px;
+            background: #ffffff;
+            color: #0f172a;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, sans-serif;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
           .slip {
             width: 100%;
-            max-width: 740px;
+            max-width: 960px;
             margin: 0 auto;
-            border: 2px solid #222;
+            background: #ffffff;
+            border: 2px solid #222222;
             border-radius: 16px;
             overflow: hidden;
           }
           .hdr {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            border-bottom: 2px solid #222;
+            border-bottom: 2px solid #222222;
           }
-          .hdr-col { padding: 8px 12px; }
-          .hdr-col:first-child { border-left: 2px solid #222; }
-          .line-row {
+          .hdr-col-r {
+            padding: 10px 14px;
+            border-left: 2px solid #222222;
+          }
+          .hdr-col-l {
+            padding: 10px 14px;
+          }
+          .row {
             display: flex;
-            align-items: baseline;
+            align-items: center;
             gap: 8px;
-            min-height: 30px;
+            margin-bottom: 7px;
             font-size: 14px;
           }
-          .lbl { min-width: 96px; font-weight: 700; white-space: nowrap; }
+          .row:last-child { margin-bottom: 0; }
+          .lbl {
+            min-width: 96px;
+            font-weight: 900;
+            white-space: nowrap;
+            color: #0f172a;
+          }
           .val {
             flex: 1;
-            border-bottom: 1.5px solid #222;
-            min-height: 20px;
-            padding: 0 6px 2px;
+            min-width: 70px;
+            padding: 4px 6px;
+            border-bottom: 1.5px solid #222222;
+            font-size: 15px;
             font-weight: 700;
+            min-height: 24px;
           }
           .body {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            border-bottom: 2px solid #222;
+            border-bottom: 2px solid #222222;
           }
-          .left-col {
-            border-left: 2px dotted #222;
-            padding: 8px 12px;
+          .col-r {
+            padding: 12px 14px;
+            border-left: 2px dotted #222222;
+          }
+          .col-l {
+            padding: 12px 14px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
           }
-          .brand-box {
-            background: #111;
-            color: #fff;
-            padding: 5px 14px;
-            border-radius: 6px;
-            font-size: 18px;
-            font-weight: 700;
+          .brand {
             display: inline-block;
+            background: #111111;
+            color: #ffffff;
+            padding: 4px 14px;
+            border-radius: 6px;
+            font-size: 19px;
+            font-weight: 900;
             margin-bottom: 8px;
+          }
+          .kandha-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 36px;
+            margin-bottom: 10px;
           }
           .note-box {
-            border: 1.5px solid #222;
-            border-radius: 6px;
-            min-height: 120px;
-            padding: 8px;
-            font-size: 13px;
-            margin-bottom: 8px;
+            border: 1.5px solid #222222;
+            border-radius: 8px;
+            padding: 8px 10px;
+            min-height: 128px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            white-space: pre-wrap;
           }
-          .right-col {
-            padding: 8px 12px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
+          .note-title {
+            font-size: 14px;
+            font-weight: 900;
+            margin-bottom: 6px;
+            border-bottom: 1px dashed #cbd5e1;
+            padding-bottom: 4px;
           }
-          .pair {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            align-items: baseline;
+          .sep {
+            border-top: 2px dashed #222222;
+            margin: 8px 0;
           }
-          .sep-dotted { border-top: 2px dashed #222; margin: 6px 0; }
           .ftr {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
-            font-size: 14px;
-            font-weight: 700;
+            padding: 10px 14px;
+            gap: 12px;
+            background: #f8fafc;
           }
-          .ftr div {
-            padding: 8px 12px;
-            border-left: 2px solid #222;
-            display: flex;
-            justify-content: space-between;
-          }
-          .ftr div:last-child { border-left: 0; }
+          .ftr .row { margin-bottom: 0; }
         </style>
       </head>
       <body>
         <div class="slip">
           <div class="hdr">
-            <div class="hdr-col">
-              <div class="line-row"><span class="lbl">بکنگ نمبر</span><span class="val">${rec.bookingNo || ""}</span></div>
-              <div class="line-row"><span class="lbl">نام</span><span class="val">${rec.name || ""}</span></div>
+            <div class="hdr-col-r">
+              <div class="row"><span class="lbl">بکنگ نمبر</span><span class="val">${safe(rec.bookingNo)}</span></div>
+              <div class="row"><span class="lbl">نام</span><span class="val">${safe(rec.name)}</span></div>
             </div>
-            <div class="hdr-col">
-              <div class="line-row"><span class="lbl">آرڈر ریسیو ڈیٹ</span><span class="val">${rec.date || ""}</span></div>
-              <div class="line-row"><span class="lbl">موبائل نمبر</span><span class="val">${rec.phone || ""}</span></div>
+            <div class="hdr-col-l">
+              <div class="row"><span class="lbl">آرڈر ریسیو ڈیٹ</span><span class="val">${safe(rec.date)}</span></div>
+              <div class="row"><span class="lbl">موبائل نمبر</span><span class="val">${safe(rec.phone)}</span></div>
             </div>
           </div>
 
           <div class="body">
-            <div class="left-col">
-              <div>
-                <div class="brand-box">ظفر ٹیلر</div>
-                <div class="note-box">نوٹ: ${rec.notes || ""}</div>
-              </div>
-              <div>
-                <div class="sep-dotted"></div>
-                <div class="line-row"><span class="lbl">شلوار گھیرا</span><span class="val">${rec.shalwarDamans || ""}</span></div>
-                <div class="line-row"><span class="lbl">کف چوڑائی</span><span class="val">${rec.cuffWidth || ""}</span></div>
-                <div class="line-row"><span class="lbl">پٹی چوڑائی</span><span class="val">${rec.pattiWidth || ""}</span></div>
-                <div class="line-row"><span class="lbl">سامنے پاکٹ</span><span class="val">${rec.frontPocket || ""}</span></div>
-                <div class="line-row"><span class="lbl">سائیڈ پاکٹ</span><span class="val">${rec.sidePocket || ""}</span></div>
-              </div>
+            <div class="col-r">
+              <div class="row"><span class="lbl">سوٹ</span><span class="val">${safe(rec.gaj)}</span></div>
+              <div class="row"><span class="lbl">ڈیلیوری ڈیٹ</span><span class="val">${safe(rec.customerReceiveDate)}</span></div>
+              <div class="row"><span class="lbl">لمبائی قمیض</span><span class="val">${safe(rec.qameezLength)}</span></div>
+              <div class="row"><span class="lbl">بازو</span><span class="val">${safe(rec.sleeve)}</span></div>
+              <div class="row"><span class="lbl">تیرہ</span><span class="val">${safe(rec.shoulder)}</span></div>
+              <div class="row"><span class="lbl">گلا</span><span class="val">${safe(rec.collarOrNeck)}</span></div>
+              <div class="row"><span class="lbl">چھاتی</span><span class="val">${safe(rec.chest)}</span></div>
+              <div class="row"><span class="lbl">کمر</span><span class="val">${safe(rec.waist)}</span></div>
+              <div class="row"><span class="lbl">گھیرا</span><span class="val">${safe(rec.damans)}</span></div>
+              <div class="row"><span class="lbl">بین</span><span class="val">${safe(rec.ban)}</span></div>
+              <div class="sep"></div>
+              <div class="row"><span class="lbl">شلوار لمبائی</span><span class="val">${safe(rec.shalwarLength)}</span></div>
+              <div class="row"><span class="lbl">پائنچہ</span><span class="val">${safe(rec.pancha)}</span></div>
+              <div class="row"><span class="lbl">شلوار پاکٹ</span><span class="val">${safe(rec.shalwarPocket)}</span></div>
             </div>
 
-            <div class="right-col">
+            <div class="col-l">
               <div>
-                <div class="line-row"><span class="lbl">سوٹ</span><span class="val">${rec.gaj || ""}</span></div>
-                <div class="line-row"><span class="lbl">ڈیلیوری ڈیٹ</span><span class="val">${rec.customerReceiveDate || ""}</span></div>
-                <div class="line-row"><span class="lbl">لمبائی قمیض</span><span class="val">${rec.qameezLength || ""}</span></div>
-                <div class="pair">
-                  <div class="line-row"><span class="lbl" style="min-width:60px;">بازو</span><span class="val">${rec.sleeve || ""}</span></div>
-                  <div class="line-row"><span class="lbl" style="min-width:60px;">کندھا</span><span class="val">${rec.kandha || ""}</span></div>
+                <div class="brand">ظفر ٹیلر</div>
+                <div class="kandha-row">
+                  <span class="lbl">کندھا</span>
+                  <span class="val">${safe(rec.kandha)}</span>
                 </div>
-                <div class="line-row"><span class="lbl">تیرہ</span><span class="val">${rec.shoulder || ""}</span></div>
-                <div class="line-row"><span class="lbl">گلا</span><span class="val">${rec.collarOrNeck || ""}</span></div>
-                <div class="line-row"><span class="lbl">چھاتی</span><span class="val">${rec.chest || ""}</span></div>
-                <div class="line-row"><span class="lbl">کمر</span><span class="val">${rec.waist || ""}</span></div>
-                <div class="pair">
-                  <div class="line-row"><span class="lbl" style="min-width:60px;">گھیرا</span><span class="val">${rec.damans || ""}</span></div>
-                  <div class="line-row"><span class="lbl" style="min-width:75px;">شلوار گھیرا</span><span class="val">${rec.shalwarDamans || ""}</span></div>
+                <div class="note-box">
+                  <div class="note-title">نوٹ</div>
+                  <div>${safe(rec.notes)}</div>
                 </div>
-                <div class="line-row"><span class="lbl">بین</span><span class="val">${rec.ban || ""}</span></div>
               </div>
               <div>
-                <div class="sep-dotted"></div>
-                <div class="line-row"><span class="lbl">شلوار لمبائی</span><span class="val">${rec.shalwarLength || ""}</span></div>
-                <div class="line-row"><span class="lbl">پائنچہ</span><span class="val">${rec.pancha || ""}</span></div>
-                <div class="line-row"><span class="lbl">شلوار پاکٹ</span><span class="val">${rec.shalwarPocket || ""}</span></div>
+                <div class="sep"></div>
+                <div class="row"><span class="lbl">شلوار گھیرا</span><span class="val">${safe(rec.shalwarDamans)}</span></div>
+                <div class="row"><span class="lbl">کف چوڑائی</span><span class="val">${safe(rec.cuffWidth)}</span></div>
+                <div class="row"><span class="lbl">پٹی چوڑائی</span><span class="val">${safe(rec.pattiWidth)}</span></div>
+                <div class="row"><span class="lbl">سامنے پاکٹ</span><span class="val">${safe(rec.frontPocket)}</span></div>
+                <div class="row"><span class="lbl">سائیڈ پاکٹ</span><span class="val">${safe(rec.sidePocket)}</span></div>
               </div>
             </div>
           </div>
 
           <div class="ftr">
-            <div><span>ٹوٹل بل</span><span>${rec.totalAmount || "-"}</span></div>
-            <div><span>ریسیو رقم</span><span>${rec.receivedMoney || "0"}</span></div>
-            <div><span>بقایا بیلنس</span><span>${rec.balanceAmount || "0"}</span></div>
+            <div class="row"><span class="lbl">ٹوٹل بل اماؤنٹ</span><span class="val">${safe(rec.totalAmount || "-")}</span></div>
+            <div class="row"><span class="lbl">ایڈوانس / ریسیو رقم</span><span class="val">${safe(rec.receivedMoney || "0")}</span></div>
+            <div class="row"><span class="lbl">بقایا بیلنس</span><span class="val">${safe(rec.balanceAmount || "0")}</span></div>
           </div>
         </div>
         <script>
-          window.onload = function() { window.print(); };
+          window.onload = function () {
+            setTimeout(function () { window.print(); }, 150);
+          };
         </script>
       </body>
       </html>
     `;
 
-    const win = window.open("", "_blank", "width=780,height=860");
+    const win = window.open("", "_blank", "width=980,height=880");
     if (win) {
       win.document.open();
       win.document.write(receiptHtml);
@@ -1446,7 +1473,6 @@ export default function TailorAppPage() {
                 />
               </div>
 
-              {/* ظفر ٹیلر پرچی فارم — فکسڈ دو کالمی ترتیب (RTL) */}
               <form
                 ref={formRef}
                 onSubmit={handleSaveRecord}
@@ -1458,7 +1484,6 @@ export default function TailorAppPage() {
                   marginBottom: "18px",
                 }}
               >
-                {/* ہیڈر: دائیں بکنگ نمبر/نام، بائیں تاریخ/موبائل */}
                 <div
                   style={{
                     display: "grid",
@@ -1527,7 +1552,6 @@ export default function TailorAppPage() {
                   </div>
                 </div>
 
-                {/* باڈی: دائیں سوٹ/ناپ، بائیں ظفر ٹیلر/نوٹ/شلوار گھیرا */}
                 <div
                   style={{
                     display: "grid",
@@ -1535,7 +1559,6 @@ export default function TailorAppPage() {
                     borderBottom: "2px solid #222",
                   }}
                 >
-                  {/* دایاں کالم (RTL میں پہلا کالم) */}
                   <div style={{ padding: "12px 14px", borderLeft: "2px dotted #222" }}>
                     <div style={slipRowStyle}>
                       <span style={slipLblStyle}>سوٹ</span>
@@ -1573,16 +1596,6 @@ export default function TailorAppPage() {
                         type="text"
                         value={form.sleeve}
                         onChange={(e) => handleFieldChange("sleeve", e.target.value)}
-                        placeholder="انچ"
-                        style={slipValStyle}
-                      />
-                    </div>
-                    <div style={slipRowStyle}>
-                      <span style={slipLblStyle}>کندھا</span>
-                      <input
-                        type="text"
-                        value={form.kandha}
-                        onChange={(e) => handleFieldChange("kandha", e.target.value)}
                         placeholder="انچ"
                         style={slipValStyle}
                       />
@@ -1682,7 +1695,6 @@ export default function TailorAppPage() {
                     </div>
                   </div>
 
-                  {/* بایاں کالم (RTL میں دوسرا کالم) */}
                   <div
                     style={{
                       padding: "12px 14px",
@@ -1701,10 +1713,27 @@ export default function TailorAppPage() {
                           borderRadius: "6px",
                           fontSize: "19px",
                           fontWeight: 900,
-                          marginBottom: "10px",
+                          marginBottom: "8px",
                         }}
                       >
                         ظفر ٹیلر
+                      </div>
+
+                      <div
+                        style={{
+                          ...slipRowStyle,
+                          minHeight: "36px",
+                          marginBottom: "10px",
+                        }}
+                      >
+                        <span style={slipLblStyle}>کندھا</span>
+                        <input
+                          type="text"
+                          value={form.kandha}
+                          onChange={(e) => handleFieldChange("kandha", e.target.value)}
+                          placeholder="انچ"
+                          style={slipValStyle}
+                        />
                       </div>
 
                       <div
@@ -1816,7 +1845,6 @@ export default function TailorAppPage() {
                   </div>
                 </div>
 
-                {/* فوٹر بل / ریسیو / بقایا */}
                 <div
                   style={{
                     display: "grid",
