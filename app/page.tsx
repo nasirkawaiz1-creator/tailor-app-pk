@@ -731,7 +731,7 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
-  // پرنٹ رسید — مین پیج کے بالکل عین مطابق سی ایس ایس اور لے آؤٹ
+  // پرنٹ رسید — مین پیج کے بالکل عین مطابق سی ایس ایس اور لے آؤٹ (کندھا بازو کے عین سامنے)
   const printReceipt = (rec: TailorRecord) => {
     const safe = (v?: string) =>
       String(v || "")
@@ -784,6 +784,7 @@ export default function TailorAppPage() {
             align-items: center;
             gap: 8px;
             margin-bottom: 7px;
+            min-height: 33px;
             font-size: 14px;
           }
           .row:last-child { margin-bottom: 0; }
@@ -827,12 +828,8 @@ export default function TailorAppPage() {
             font-weight: 900;
             margin-bottom: 8px;
           }
-          .kandha-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 36px;
-            margin-bottom: 10px;
+          .kandha-spacer {
+            height: 80px;
           }
           .note-box {
             border: 1.5px solid #222222;
@@ -899,7 +896,8 @@ export default function TailorAppPage() {
             <div class="col-l">
               <div>
                 <div class="brand">ظفر ٹیلر</div>
-                <div class="kandha-row">
+                <div class="kandha-spacer"></div>
+                <div class="row" style="margin-bottom:10px;">
                   <span class="lbl">کندھا</span>
                   <span class="val">${safe(rec.kandha)}</span>
                 </div>
@@ -1718,6 +1716,8 @@ export default function TailorAppPage() {
                       >
                         ظفر ٹیلر
                       </div>
+
+                      <div style={{ height: "78px" }} />
 
                       <div
                         style={{
