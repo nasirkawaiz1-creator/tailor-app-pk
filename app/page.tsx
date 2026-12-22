@@ -16,7 +16,23 @@
       background: #f1f5f9;
       color: #111;
     }
-    /* موبائل اور لیپ ٹاپ دونوں پر پرچی کی اصل شکل برقرار رکھنے کے لیے */
+    .actions {
+      max-width: 760px;
+      margin: 0 auto 10px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .print-btn {
+      border: 0;
+      background: #0f294a;
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
     .slip-scroll {
       width: 100%;
       overflow-x: auto;
@@ -139,32 +155,9 @@
       min-width: 50px;
       text-align: left;
     }
-
-    /* ٹاپ ایکشن بار (صرف اسکرین پر، پرنٹ میں غائب) */
-    .actions {
-      max-width: 760px;
-      margin: 0 auto 10px;
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-    .print-btn {
-      border: 0;
-      background: #0f294a;
-      color: #fff;
-      padding: 7px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* موبائل پر پورے پیج کو اسکرول کرنے کے بجائے ہلکا زوم فٹ */
     @media (max-width: 780px) {
       body { padding: 6px; }
     }
-
-    /* پرنٹ / PDF موڈ */
     @media print {
       body {
         margin: 0;
@@ -196,7 +189,6 @@
 
   <div class="slip-scroll">
     <div class="slip">
-      <!-- ہیڈر -->
       <div class="hdr">
         <div class="hdr-col">
           <div class="line-row"><span class="lbl">بکنگ نمبر</span><span class="val" contenteditable="true">14027</span></div>
@@ -208,9 +200,7 @@
         </div>
       </div>
 
-      <!-- باڈی -->
       <div class="body">
-        <!-- بایاں کالم -->
         <div class="left-col">
           <div>
             <div class="brand-kandha-row">
@@ -234,12 +224,12 @@
           </div>
         </div>
 
-        <!-- دایاں کالم -->
         <div class="right-col">
           <div>
             <div class="line-row"><span class="lbl">سوٹ</span><span class="val" contenteditable="true">1</span></div>
             <div class="line-row"><span class="lbl">ڈیلیوری ڈیٹ</span><span class="val" contenteditable="true">30/12/2026</span></div>
             <div class="line-row"><span class="lbl">لمبائی قمیض</span><span class="val" contenteditable="true">42</span></div>
+            <div class="line-row"><span class="lbl">کندھا</span><span class="val" contenteditable="true">12</span></div>
             <div class="line-row"><span class="lbl">بازو</span><span class="val" contenteditable="true">24.50</span></div>
             <div class="line-row"><span class="lbl">تیرہ</span><span class="val" contenteditable="true">15</span></div>
             <div class="line-row"><span class="lbl">گلا</span><span class="val" contenteditable="true">15</span></div>
@@ -258,7 +248,6 @@
         </div>
       </div>
 
-      <!-- فوٹر -->
       <div class="ftr">
         <div><span>ٹوٹل بل</span><span class="ftr-val" contenteditable="true">3000</span></div>
         <div><span>ریسیو رقم</span><span class="ftr-val" contenteditable="true">1500</span></div>
