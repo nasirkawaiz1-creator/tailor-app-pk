@@ -731,7 +731,7 @@ export default function TailorAppPage() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
-  // پرنٹ رسید — اوریجنل پرچی (7308 / 7308_2) کی لائن ٹو لائن الائنمنٹ کے مطابق
+  // پرنٹ رسید — بازو کے سامنے کندھا اور گھیرا کے سامنے شلوار گھیرا
   const printReceipt = (rec: TailorRecord) => {
     const receiptHtml = `
       <!DOCTYPE html>
@@ -815,6 +815,12 @@ export default function TailorAppPage() {
             flex-direction: column;
             justify-content: space-between;
           }
+          .pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            align-items: baseline;
+          }
           .sep-dotted { border-top: 2px dashed #222; margin: 6px 0; }
           .ftr {
             display: grid;
@@ -865,13 +871,18 @@ export default function TailorAppPage() {
                 <div class="line-row"><span class="lbl">سوٹ</span><span class="val">${rec.gaj || ""}</span></div>
                 <div class="line-row"><span class="lbl">ڈیلیوری ڈیٹ</span><span class="val">${rec.customerReceiveDate || ""}</span></div>
                 <div class="line-row"><span class="lbl">لمبائی قمیض</span><span class="val">${rec.qameezLength || ""}</span></div>
-                <div class="line-row"><span class="lbl">بازو</span><span class="val">${rec.sleeve || ""}</span></div>
-                <div class="line-row"><span class="lbl">کندھا</span><span class="val">${rec.kandha || ""}</span></div>
+                <div class="pair">
+                  <div class="line-row"><span class="lbl" style="min-width:60px;">بازو</span><span class="val">${rec.sleeve || ""}</span></div>
+                  <div class="line-row"><span class="lbl" style="min-width:60px;">کندھا</span><span class="val">${rec.kandha || ""}</span></div>
+                </div>
                 <div class="line-row"><span class="lbl">تیرہ</span><span class="val">${rec.shoulder || ""}</span></div>
                 <div class="line-row"><span class="lbl">گلا</span><span class="val">${rec.collarOrNeck || ""}</span></div>
                 <div class="line-row"><span class="lbl">چھاتی</span><span class="val">${rec.chest || ""}</span></div>
                 <div class="line-row"><span class="lbl">کمر</span><span class="val">${rec.waist || ""}</span></div>
-                <div class="line-row"><span class="lbl">گھیرا</span><span class="val">${rec.damans || ""}</span></div>
+                <div class="pair">
+                  <div class="line-row"><span class="lbl" style="min-width:60px;">گھیرا</span><span class="val">${rec.damans || ""}</span></div>
+                  <div class="line-row"><span class="lbl" style="min-width:75px;">شلوار گھیرا</span><span class="val">${rec.shalwarDamans || ""}</span></div>
+                </div>
                 <div class="line-row"><span class="lbl">بین</span><span class="val">${rec.ban || ""}</span></div>
               </div>
               <div>
@@ -1174,7 +1185,7 @@ export default function TailorAppPage() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gridTemplateColumns: "1fr 1fr",
                   gap: "12px",
                   marginBottom: "16px",
                 }}
@@ -1435,7 +1446,7 @@ export default function TailorAppPage() {
                 />
               </div>
 
-              {/* ظفر ٹیلر پرچی فارم — اوریجنل الائنمنٹ کے مطابق */}
+              {/* ظفر ٹیلر پرچی فارم — فکسڈ دو کالمی ترتیب (RTL) */}
               <form
                 ref={formRef}
                 onSubmit={handleSaveRecord}
@@ -1447,11 +1458,11 @@ export default function TailorAppPage() {
                   marginBottom: "18px",
                 }}
               >
-                {/* ہیڈر */}
+                {/* ہیڈر: دائیں بکنگ نمبر/نام، بائیں تاریخ/موبائل */}
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                    gridTemplateColumns: "1fr 1fr",
                     borderBottom: "2px solid #222",
                   }}
                 >
@@ -1516,150 +1527,16 @@ export default function TailorAppPage() {
                   </div>
                 </div>
 
-                {/* باڈی — بایاں اور دایاں کالم */}
+                {/* باڈی: دائیں سوٹ/ناپ، بائیں ظفر ٹیلر/نوٹ/شلوار گھیرا */}
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
+                    gridTemplateColumns: "1fr 1fr",
                     borderBottom: "2px solid #222",
                   }}
                 >
-                  {/* بایاں کالم */}
-                  <div
-                    style={{
-                      borderLeft: "2px dotted #222",
-                      padding: "12px 14px",
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <div>
-                      <div
-                        style={{
-                          display: "inline-block",
-                          backgroundColor: "#111",
-                          color: "#fff",
-                          padding: "4px 14px",
-                          borderRadius: "6px",
-                          fontSize: "19px",
-                          fontWeight: 900,
-                          marginBottom: "10px",
-                        }}
-                      >
-                        ظفر ٹیلر
-                      </div>
-
-                      <div
-                        style={{
-                          border: "1.5px solid #222",
-                          borderRadius: "8px",
-                          padding: "8px",
-                          marginBottom: "12px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: "6px",
-                            gap: "6px",
-                          }}
-                        >
-                          <strong style={{ fontSize: "14px" }}>نوٹ</strong>
-                          <div style={{ display: "flex", gap: "6px" }}>
-                            <button
-                              type="button"
-                              onClick={() => startVoiceInput("notes", "ur-PK")}
-                              style={miniMicStyle("#16a34a")}
-                            >
-                              {listeningField === "notes-ur-PK" ? "سن رہا ہے..." : "🎤 اردو"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => startVoiceInput("notes", "en-US")}
-                              style={miniMicStyle("#2563eb")}
-                            >
-                              {listeningField === "notes-en-US" ? "Listening..." : "🎤 EN"}
-                            </button>
-                          </div>
-                        </div>
-                        <textarea
-                          value={form.notes}
-                          onChange={(e) => handleFieldChange("notes", e.target.value)}
-                          placeholder="یہاں نوٹ لکھیں یا مائیک سے بولیں..."
-                          rows={4}
-                          style={{
-                            width: "100%",
-                            border: "none",
-                            outline: "none",
-                            resize: "vertical",
-                            fontSize: "14px",
-                            fontWeight: 700,
-                            fontFamily: "inherit",
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div style={{ borderTop: "2px dashed #222", margin: "6px 0 8px" }} />
-                      <div style={slipRowStyle}>
-                        <span style={slipLblStyle}>شلوار گھیرا</span>
-                        <input
-                          type="text"
-                          value={form.shalwarDamans}
-                          onChange={(e) => handleFieldChange("shalwarDamans", e.target.value)}
-                          placeholder="انچ"
-                          style={slipValStyle}
-                        />
-                      </div>
-                      <div style={slipRowStyle}>
-                        <span style={slipLblStyle}>کف چوڑائی</span>
-                        <input
-                          type="text"
-                          value={form.cuffWidth}
-                          onChange={(e) => handleFieldChange("cuffWidth", e.target.value)}
-                          placeholder="انچ"
-                          style={slipValStyle}
-                        />
-                      </div>
-                      <div style={slipRowStyle}>
-                        <span style={slipLblStyle}>پٹی چوڑائی</span>
-                        <input
-                          type="text"
-                          value={form.pattiWidth}
-                          onChange={(e) => handleFieldChange("pattiWidth", e.target.value)}
-                          placeholder="انچ"
-                          style={slipValStyle}
-                        />
-                      </div>
-                      <div style={slipRowStyle}>
-                        <span style={slipLblStyle}>سامنے پاکٹ</span>
-                        <input
-                          type="text"
-                          value={form.frontPocket}
-                          onChange={(e) => handleFieldChange("frontPocket", e.target.value)}
-                          placeholder="تعداد یا تفصیل"
-                          style={slipValStyle}
-                        />
-                      </div>
-                      <div style={slipRowStyle}>
-                        <span style={slipLblStyle}>سائیڈ پاکٹ</span>
-                        <input
-                          type="text"
-                          value={form.sidePocket}
-                          onChange={(e) => handleFieldChange("sidePocket", e.target.value)}
-                          placeholder="تعداد یا تفصیل"
-                          style={slipValStyle}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* دایاں کالم */}
-                  <div style={{ padding: "12px 14px" }}>
+                  {/* دایاں کالم (RTL میں پہلا کالم) */}
+                  <div style={{ padding: "12px 14px", borderLeft: "2px dotted #222" }}>
                     <div style={slipRowStyle}>
                       <span style={slipLblStyle}>سوٹ</span>
                       <input
@@ -1804,13 +1681,146 @@ export default function TailorAppPage() {
                       />
                     </div>
                   </div>
+
+                  {/* بایاں کالم (RTL میں دوسرا کالم) */}
+                  <div
+                    style={{
+                      padding: "12px 14px",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          display: "inline-block",
+                          backgroundColor: "#111",
+                          color: "#fff",
+                          padding: "4px 14px",
+                          borderRadius: "6px",
+                          fontSize: "19px",
+                          fontWeight: 900,
+                          marginBottom: "10px",
+                        }}
+                      >
+                        ظفر ٹیلر
+                      </div>
+
+                      <div
+                        style={{
+                          border: "1.5px solid #222",
+                          borderRadius: "8px",
+                          padding: "8px",
+                          marginBottom: "12px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginBottom: "6px",
+                            gap: "6px",
+                          }}
+                        >
+                          <strong style={{ fontSize: "14px" }}>نوٹ</strong>
+                          <div style={{ display: "flex", gap: "6px" }}>
+                            <button
+                              type="button"
+                              onClick={() => startVoiceInput("notes", "ur-PK")}
+                              style={miniMicStyle("#16a34a")}
+                            >
+                              {listeningField === "notes-ur-PK" ? "سن رہا ہے..." : "🎤 اردو"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startVoiceInput("notes", "en-US")}
+                              style={miniMicStyle("#2563eb")}
+                            >
+                              {listeningField === "notes-en-US" ? "Listening..." : "🎤 EN"}
+                            </button>
+                          </div>
+                        </div>
+                        <textarea
+                          value={form.notes}
+                          onChange={(e) => handleFieldChange("notes", e.target.value)}
+                          placeholder="یہاں نوٹ لکھیں یا مائیک سے بولیں..."
+                          rows={4}
+                          style={{
+                            width: "100%",
+                            border: "none",
+                            outline: "none",
+                            resize: "vertical",
+                            fontSize: "14px",
+                            fontWeight: 700,
+                            fontFamily: "inherit",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div style={{ borderTop: "2px dashed #222", margin: "6px 0 8px" }} />
+                      <div style={slipRowStyle}>
+                        <span style={slipLblStyle}>شلوار گھیرا</span>
+                        <input
+                          type="text"
+                          value={form.shalwarDamans}
+                          onChange={(e) => handleFieldChange("shalwarDamans", e.target.value)}
+                          placeholder="انچ"
+                          style={slipValStyle}
+                        />
+                      </div>
+                      <div style={slipRowStyle}>
+                        <span style={slipLblStyle}>کف چوڑائی</span>
+                        <input
+                          type="text"
+                          value={form.cuffWidth}
+                          onChange={(e) => handleFieldChange("cuffWidth", e.target.value)}
+                          placeholder="انچ"
+                          style={slipValStyle}
+                        />
+                      </div>
+                      <div style={slipRowStyle}>
+                        <span style={slipLblStyle}>پٹی چوڑائی</span>
+                        <input
+                          type="text"
+                          value={form.pattiWidth}
+                          onChange={(e) => handleFieldChange("pattiWidth", e.target.value)}
+                          placeholder="انچ"
+                          style={slipValStyle}
+                        />
+                      </div>
+                      <div style={slipRowStyle}>
+                        <span style={slipLblStyle}>سامنے پاکٹ</span>
+                        <input
+                          type="text"
+                          value={form.frontPocket}
+                          onChange={(e) => handleFieldChange("frontPocket", e.target.value)}
+                          placeholder="تعداد یا تفصیل"
+                          style={slipValStyle}
+                        />
+                      </div>
+                      <div style={slipRowStyle}>
+                        <span style={slipLblStyle}>سائیڈ پاکٹ</span>
+                        <input
+                          type="text"
+                          value={form.sidePocket}
+                          onChange={(e) => handleFieldChange("sidePocket", e.target.value)}
+                          placeholder="تعداد یا تفصیل"
+                          style={slipValStyle}
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* فوٹر بل / ریسیو / بقایا */}
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gridTemplateColumns: "1fr 1fr 1fr",
                     padding: "10px 14px",
                     gap: "12px",
                     backgroundColor: "#f8fafc",
@@ -2017,7 +2027,7 @@ export default function TailorAppPage() {
                         fontSize: "15px",
                         color: "#0f172a",
                         display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                        gridTemplateColumns: "1fr 1fr",
                         gap: "8px 16px",
                       }}
                     >
